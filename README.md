@@ -1,65 +1,77 @@
 # Adventure Blog
 
-Web application per condividere avventure di viaggio. Backend in Go, frontend mobile in React Native/Expo, database PostgreSQL e cache Redis.
+Web application for sharing travel adventures. Backend in Go, frontend in Next.js (React), PostgreSQL database and Redis cache.
 
 ---
 
 ## Stack
 
-| Layer | Tecnologia |
+| Layer | Technology |
 |---|---|
 | Backend API | Go 1.22 |
+| Frontend | Next.js (React) |
 | Database | PostgreSQL 16 |
 | Cache | Redis 7 |
 | Hot reload | Air |
-| Migrazioni DB | golang-migrate |
-| Mobile | React Native + Expo |
+| DB migrations | golang-migrate |
 
 ---
 
-## Prerequisiti
+## Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installato e in esecuzione
-- [VS Code](https://code.visualstudio.com/) con l'estensione [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers)
+- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
+- [VS Code](https://code.visualstudio.com/) with the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension
 
-Non serve installare Go, Node o PostgreSQL in locale — tutto gira nel container.
+No need to install Go, Node, or PostgreSQL locally — everything runs inside the container.
 
 ---
 
-## Avvio rapido
+## Quick start
 
-### 1. Apri il progetto in VS Code
+### 1. Open the project in VS Code
 
 ```bash
-git clone <url-repo>
+git clone <repo-url>
 cd adventure-blog
 code .
 ```
 
-### 2. Avvia il Dev Container
+### 2. Start the Dev Container
 
-Quando VS Code rileva il file `.devcontainer/devcontainer.json`, mostra una notifica in basso a destra:
+When VS Code detects the `.devcontainer/devcontainer.json` file, it shows a notification in the bottom-right corner:
 
 > **Reopen in Container**
 
-Clicca il pulsante. In alternativa: `Ctrl+Shift+P` → `Dev Containers: Reopen in Container`.
+Click the button. Alternatively: `Ctrl+Shift+P` → `Dev Containers: Reopen in Container`.
 
-VS Code costruirà il container, avvierà PostgreSQL e Redis, e installerà tutti gli strumenti Go automaticamente. La prima volta richiede qualche minuto. Dai rebuild successivi sarà molto più veloce grazie ai volumi Docker che fanno da cache.
+VS Code will build the container, start PostgreSQL and Redis, and install all Go tools automatically. The first time takes a few minutes; subsequent rebuilds are much faster thanks to the Docker volumes that act as cache.
 
-### 3. Avvia il backend
+### 3. Start the backend
 
-Apri un terminale dentro VS Code (`Ctrl+` `` ` ``) — sei già dentro il container.
+Open a terminal inside VS Code (`Ctrl+` `` ` ``) — you're already inside the container.
 
 ```bash
 cd /workspace/adventure-blog/backend
 air
 ```
 
-`air` compila e avvia il server Go, e lo riavvia automaticamente ad ogni salvataggio. L'API sarà disponibile su `http://localhost:8080`.
+`air` builds and starts the Go server, restarting it automatically on every save. The API will be available at `http://localhost:8080`.
+
+### 4. Start the frontend
+
+Open another terminal inside VS Code.
+
+```bash
+cd /workspace/adventure-blog/web
+npm install   # first time only
+npm run dev
+```
+
+This starts the Next.js dev server with hot reload. The web app will be available at `http://localhost:3000` and talks to the backend at `http://localhost:8080` by default (override with `NEXT_PUBLIC_API_URL` in a `web/.env.local` file if needed).
 
 ---
 
-## Struttura del progetto
+## Project structure
 
 **Backend**
 
@@ -99,22 +111,22 @@ adventure-blog/
 ├── .devcontainer/
 │   ├── devcontainer.json     # Dev Container configuration
 │   └── post-create.sh        # Setup script (Go tools, dependencies)
-├── docker-compose.yml         # Container orchestration (production)
+├── docker-compose.yml        # Container orchestration (production)
 └── docker-compose.dev.yml    # Container orchestration (development)
 ```
 
 ---
 
-## Servizi disponibili
+## Available services
 
-| Servizio | URL / Host | Note |
+| Service | URL / Host | Notes |
 |---|---|---|
-| Go API | `http://localhost:8080` | avviato manualmente con `air` |
-| PostgreSQL | `localhost:5432` | avviato automaticamente |
-| Redis | `localhost:6379` | avviato automaticamente |
-| Expo Web | `http://localhost:8081` | avviato manualmente con `npx expo start` |
+| Go API | `http://localhost:8080` | started manually with `air` |
+| Next.js web app | `http://localhost:3000` | started manually with `npm run dev` |
+| PostgreSQL | `localhost:5432` | started automatically |
+| Redis | `localhost:6379` | started automatically |
 
-### Credenziali PostgreSQL (default)
+### PostgreSQL credentials (default)
 
 ```
 host:     localhost
@@ -124,60 +136,66 @@ user:     adventure
 password: adventure_secret
 ```
 
-Personalizzabili tramite variabili d'ambiente nel file `.env` (crea il file copiando i valori da `docker-compose.yml`).
+Customizable via environment variables in the `.env` file (create it with `cp .env.example .env` and edit the values).
 
 ---
 
-## Migrazioni database
+## Database migrations
 
-Le migrazioni si trovano in `backend/migrations/`. Per applicarle:
+Migrations are located in `backend/migrations/`. To apply them:
 
 ```bash
-# Applica tutte le migrazioni pendenti
+# Apply all pending migrations
 migrate -path backend/migrations -database "$DATABASE_URL" up
 
-# Torna indietro di una migrazione
+# Roll back one migration
 migrate -path backend/migrations -database "$DATABASE_URL" down 1
 ```
 
-La variabile `$DATABASE_URL` è già disponibile nel container:
+The `$DATABASE_URL` variable is already available inside the container:
 ```
 postgres://adventure:adventure_secret@postgres:5432/adventure_blog?sslmode=disable
 ```
 
 ---
 
-## Comandi utili
+## Useful commands
 
 ```bash
-# Controlla i log di PostgreSQL
+# Check PostgreSQL logs
 docker compose logs postgres
 
-# Controlla i log di Redis
+# Check Redis logs
 docker compose logs redis
 
-# Accedi al database con psql
+# Access the database with psql
 psql "$DATABASE_URL"
 
-# Formatta il codice Go
+# Format Go code
 goimports -w .
 
-# Esegui il linter
+# Run the Go linter
 golangci-lint run ./...
 
-# Build manuale (senza hot reload)
+# Manual build (no hot reload)
 go build ./...
 
-# Esegui i test
+# Run Go tests
 go test ./...
+
+# Run the frontend linter
+cd web && npm run lint
+
+# Build the frontend for production
+cd web && npm run build
 ```
 
 ---
 
-## Rebuild del Dev Container
+## Rebuilding the Dev Container
 
-Se aggiungi nuovi strumenti o modifichi `devcontainer.json`:
+If you add new tools or modify `devcontainer.json`:
 
 `Ctrl+Shift+P` → `Dev Containers: Rebuild Container`
 
-I moduli Go e i binari degli strumenti sono salvati in volumi Docker persistenti, quindi il rebuild non riscarica tutto da zero.
+Go modules and tool binaries are stored in persistent Docker volumes, so rebuilding doesn't re-download everything from scratch.

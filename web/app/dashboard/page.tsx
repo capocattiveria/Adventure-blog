@@ -3,19 +3,23 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 
+function getEmailFromToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const token = localStorage.getItem('token');
+  if (!token) return null;
+  // decode the JWT payload (base64) to read the email
+  const payload = JSON.parse(atob(token.split('.')[1]));
+  return payload.email;
+}
+
 export default function DashboardPage() {
-  const [email, setEmail] = useState<string | null>(null);
+  const [email] = useState(getEmailFromToken);
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
-    if (!token) {
+    if (!localStorage.getItem('token')) {
       router.push('/login');
-      return;
     }
-    // decode the JWT payload (base64) to read the email
-    const payload = JSON.parse(atob(token.split('.')[1]));
-    setEmail(payload.email);
   }, [router]);
 
   function handleLogout() {

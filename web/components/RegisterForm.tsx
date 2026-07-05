@@ -2,6 +2,9 @@
 
 import { useState } from 'react';
 import { register } from '@/services/authService';
+import Input from '@/components/ui/Input';
+import Button from '@/components/ui/Button';
+import FormError from '@/components/ui/FormError';
 
 export default function RegisterForm() {
   const [email, setEmail] = useState('');
@@ -32,9 +35,9 @@ export default function RegisterForm() {
 
   if (success) {
     return (
-      <div className="flex flex-col items-center gap-4 w-full max-w-sm">
-        <p className="text-green-600 font-semibold">Account created successfully!</p>
-        <a href="/login" className="text-blue-600 underline text-sm">
+      <div className="success-box">
+        <p className="success-message">Account created successfully!</p>
+        <a href="/login" className="link">
           Go to sign in
         </a>
       </div>
@@ -42,49 +45,42 @@ export default function RegisterForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full max-w-sm">
-      <h1 className="text-2xl font-bold text-center text-gray-900">Create an account</h1>
+    <form onSubmit={handleSubmit} className="form">
+      <h1 className="form-title">Create an account</h1>
 
-      <input
+      <Input
         type="email"
         placeholder="Email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
-        className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 
-      <input
+      <Input
         type="password"
         placeholder="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         required
-        className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 
-      <input
+      <Input
         type="password"
         placeholder="Confirm password"
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}
         required
-        className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 
-      {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+      <FormError message={error} />
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="bg-blue-600 text-white rounded-lg py-2 font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
-      >
+      <Button type="submit" disabled={loading}>
         {loading ? 'Signing up...' : 'Sign up'}
-      </button>
+      </Button>
 
-      <p className="text-sm text-center text-gray-500">
+      <p className="form-footer">
         Already have an account?{' '}
-        <a href="/login" className="text-blue-600 underline">
+        <a href="/login" className="link">
           Sign in
         </a>
       </p>

@@ -3,6 +3,9 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { login } from '@/services/authService';
+import Input from '@/components/ui/Input';
+import Button from '@/components/ui/Button';
+import FormError from '@/components/ui/FormError';
 
 export default function LoginForm() {
   const [email, setEmail] = useState('');
@@ -28,40 +31,34 @@ export default function LoginForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full max-w-sm">
-      <h1 className="text-2xl font-bold text-center text-gray-900">Adventure Blog</h1>
+    <form onSubmit={handleSubmit} className="form">
+      <h1 className="form-title">Adventure Blog</h1>
 
-      <input
+      <Input
         type="email"
         placeholder="Email"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         required
-        className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 
-      <input
+      <Input
         type="password"
         placeholder="Password"
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         required
-        className="border border-gray-300 rounded-lg px-4 py-2 text-sm text-gray-900 bg-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
       />
 
-      {error && <p className="text-red-500 text-sm text-center">{error}</p>}
+      <FormError message={error} />
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="bg-blue-600 text-white rounded-lg py-2 font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
-      >
+      <Button type="submit" disabled={loading}>
         {loading ? 'Signing in...' : 'Sign in'}
-      </button>
+      </Button>
 
-      <p className="text-sm text-center text-gray-500">
+      <p className="form-footer">
         Don&apos;t have an account?{' '}
-        <a href="/register" className="text-blue-600 underline">
+        <a href="/register" className="link">
           Sign up
         </a>
       </p>

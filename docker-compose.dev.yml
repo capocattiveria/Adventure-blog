@@ -24,6 +24,10 @@ services:
       DATABASE_URL: postgres://${POSTGRES_USER:-adventure}:${POSTGRES_PASSWORD:-adventure_secret}@postgres:5432/${POSTGRES_DB:-adventure_blog}?sslmode=disable
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
+      # lives inside the bind-mounted repo (see the ..:/workspace mount above),
+      # so uploads already persist on the host across container rebuilds —
+      # no separate named volume needed in dev.
+      UPLOADS_DIR: /workspace/adventure-blog/backend/uploads
 
   # ── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:

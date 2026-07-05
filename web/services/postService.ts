@@ -2,35 +2,47 @@ import { Post } from '@/types/post';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
-const MOCK_POSTS: Post[] = [
-  {
-    id: '1',
-    title: 'Tre giorni sulle Dolomiti',
-    description: 'Un trekking tra le cime più iconiche delle Alpi orientali, con rifugi, marmotte e tramonti infuocati.',
-    thumbnail: '',
-    created_at: '2025-06-01T10:00:00Z',
-  },
-  {
-    id: '2',
-    title: 'Costarica in moto',
-    description: 'Da San José alla penisola di Osa passando per vulcani attivi, foreste pluviali e spiagge deserte.',
-    thumbnail: '',
-    created_at: '2025-04-15T08:30:00Z',
-  },
-  {
-    id: '3',
-    title: 'Giappone fuori stagione',
-    description: 'Tokyo, Kyoto e le Alpi giapponesi in febbraio: nessuna folla, neve fresca e onsen caldi.',
-    thumbnail: '',
-    created_at: '2025-02-20T14:00:00Z',
-  },
-];
+interface ApiPostImage {
+  path: string;
+  position: number;
+}
+
+// The backend uses different field names/nullability than the frontend Post type.
+interface ApiPost {
+  id: string;
+  title: string;
+  description: string | null;
+  content?: string;
+  thumbnail_url: string | null;
+  images?: ApiPostImage[];
+  created_at: string;
+}
+
+function fromApi(post: ApiPost): Post {
+  // images come pre-sorted by position from the backend
+  const images = (post.images ?? []).map((img) => `${BASE_URL}/uploads/${img.path}`);
+
+  return {
+    id: post.id,
+    title: post.title,
+    description: post.description ?? '',
+    thumbnail: images[0] ?? post.thumbnail_url ?? '',
+    images,
+    created_at: post.created_at,
+    content: post.content,
+  };
+}
 
 export async function getPosts(): Promise<Post[]> {
-  // TODO: sostituire con la chiamata reale quando l'endpoint /posts sarà pronto
-  // const res = await fetch(`${BASE_URL}/posts`, { cache: 'no-store' });
-  // if (!res.ok) throw new Error('Errore nel caricamento dei post');
-  // return res.json();
-  void BASE_URL;
-  return MOCK_POSTS;
+  const res = await fetch(`${BASE_URL}/posts`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Errore nel caricamento dei post');
+  const posts: ApiPost[] = await res.json();
+  return posts.map(fromApi);
+}
+
+export async function getPost(id: string): Promise<Post | null> {
+  const res = await fetch(`${BASE_URL}/posts/${id}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Errore nel caricamento del post');
+  return fromApi(await res.json());
 }

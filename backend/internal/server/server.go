@@ -24,6 +24,11 @@ func New(pool *pgxpool.Pool) http.Handler {
 		allowedOrigin = "http://localhost:3000"
 	}
 
+	uploadsDir := os.Getenv("UPLOADS_DIR")
+	if uploadsDir == "" {
+		uploadsDir = "./uploads"
+	}
+
 	r := chi.NewRouter()
 
 	/**********************************************************************************************
@@ -48,11 +53,17 @@ func New(pool *pgxpool.Pool) http.Handler {
 	authHandler := handler.NewAuthHandler(userRepo)
 
 	postRepo := repository.NewPostRepository(pool)
-	postHandler := handler.NewPostHandler(postRepo)
+	postImageRepo := repository.NewPostImageRepository(pool)
+	postHandler := handler.NewPostHandler(postRepo, postImageRepo)
 
 	// public routes — no authentication required
 	r.Get("/health", handler.Health)
 	r.Get("/posts", postHandler.List)
+	r.Get("/posts/{id}", postHandler.Get)
+
+	// serves uploaded post images (paths stored in post_images.path are relative
+	// to uploadsDir, e.g. "2026/07/abc123.jpg" -> GET /uploads/2026/07/abc123.jpg)
+	r.Handle("/uploads/*", http.StripPrefix("/uploads/", http.FileServer(http.Dir(uploadsDir))))
 
 	r.Route("/auth", func(r chi.Router) {
 		r.Post("/register", authHandler.Register)

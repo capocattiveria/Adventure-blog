@@ -28,18 +28,15 @@ export default function DashboardPage() {
   }
 
   return (
-    <main className="min-h-screen bg-gray-50 p-8">
-      <div className="max-w-2xl mx-auto">
-        <div className="flex items-center justify-between mb-8">
-          <h1 className="text-2xl font-bold text-gray-900">Adventure Blog</h1>
-          <button
-            onClick={handleLogout}
-            className="text-sm text-gray-500 hover:text-red-500 transition-colors"
-          >
+    <main className="dashboard">
+      <div className="dashboard-inner">
+        <div className="dashboard-header">
+          <h1 className="dashboard-title">Adventure Blog</h1>
+          <button onClick={handleLogout} className="logout-button">
             Log out
           </button>
         </div>
-        <p className="text-gray-700">Welcome, <span className="font-semibold">{email}</span></p>
+        <p className="welcome-text">Welcome, <strong>{email}</strong></p>
       </div>
     </main>
   );

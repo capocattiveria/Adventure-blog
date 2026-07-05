@@ -20,8 +20,14 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
+      UPLOADS_DIR: /app/uploads
     ports:
       - "${BACKEND_PORT:-8080}:8080"
+    volumes:
+      # named volume (not a bind mount) so uploaded images survive container
+      # recreation and can be backed up independently of the app image,
+      # the same way postgres_data is backed up for the database.
+      - uploads_data:/app/uploads
     depends_on:
       postgres:
         condition: service_healthy
@@ -73,3 +79,4 @@ services:
 volumes:
   postgres_data:
   redis_data:
+  uploads_data:

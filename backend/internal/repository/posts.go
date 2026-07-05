@@ -43,3 +43,22 @@ func (r *PostRepository) ListPublished(ctx context.Context) ([]model.Post, error
 	}
 	return posts, rows.Err()
 }
+
+// GetByID returns a single published post, including its content.
+// Returns pgx.ErrNoRows if the post doesn't exist or isn't published.
+func (r *PostRepository) GetByID(ctx context.Context, id string) (*model.Post, error) {
+	var p model.Post
+	err := r.pool.QueryRow(ctx, `
+		SELECT id, author_id, title, slug, description, content, thumbnail_url, published_at, created_at, updated_at
+		FROM posts
+		WHERE id = $1 AND published_at IS NOT NULL
+	`, id).Scan(
+		&p.ID, &p.AuthorID, &p.Title, &p.Slug,
+		&p.Description, &p.Content, &p.ThumbnailURL,
+		&p.PublishedAt, &p.CreatedAt, &p.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}

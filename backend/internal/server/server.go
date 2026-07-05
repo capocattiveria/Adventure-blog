@@ -26,8 +26,11 @@ func New(pool *pgxpool.Pool) http.Handler {
 
 	r := chi.NewRouter()
 
-	// CORS must be the first middleware so preflight OPTIONS requests
-	// are handled before any auth or business logic runs
+	/**********************************************************************************************
+	* CORS
+	* must be the first middleware so preflight OPTIONS requests
+	* are handled before any auth or business logic runs
+	**********************************************************************************************/
 	r.Use(cors.Handler(cors.Options{
 		AllowedOrigins: []string{allowedOrigin},
 		AllowedMethods: []string{"GET", "POST", "PUT", "DELETE", "OPTIONS"},
@@ -38,7 +41,9 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 
-	// dependency wiring: repository → handler
+	/*********************************************************************************************/
+	/* HANDLERS																					 */
+	/*********************************************************************************************/
 	userRepo := repository.NewUserRepository(pool)
 	authHandler := handler.NewAuthHandler(userRepo)
 

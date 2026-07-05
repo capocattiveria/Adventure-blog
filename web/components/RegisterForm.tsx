@@ -14,7 +14,7 @@ export default function RegisterForm() {
   async function handleSubmit(e: { preventDefault(): void }) {
     e.preventDefault();
     if (password !== confirm) {
-      setError('Le password non coincidono');
+      setError('Passwords do not match');
       return;
     }
     setLoading(true);
@@ -33,9 +33,9 @@ export default function RegisterForm() {
   if (success) {
     return (
       <div className="flex flex-col items-center gap-4 w-full max-w-sm">
-        <p className="text-green-600 font-semibold">Account creato con successo!</p>
+        <p className="text-green-600 font-semibold">Account created successfully!</p>
         <a href="/login" className="text-blue-600 underline text-sm">
-          Vai al login
+          Go to sign in
         </a>
       </div>
     );
@@ -43,7 +43,7 @@ export default function RegisterForm() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4 w-full max-w-sm">
-      <h1 className="text-2xl font-bold text-center text-gray-900">Crea un account</h1>
+      <h1 className="text-2xl font-bold text-center text-gray-900">Create an account</h1>
 
       <input
         type="email"
@@ -65,7 +65,7 @@ export default function RegisterForm() {
 
       <input
         type="password"
-        placeholder="Conferma password"
+        placeholder="Confirm password"
         value={confirm}
         onChange={(e) => setConfirm(e.target.value)}
         required
@@ -79,13 +79,13 @@ export default function RegisterForm() {
         disabled={loading}
         className="bg-blue-600 text-white rounded-lg py-2 font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
       >
-        {loading ? 'Registrazione in corso...' : 'Registrati'}
+        {loading ? 'Signing up...' : 'Sign up'}
       </button>
 
       <p className="text-sm text-center text-gray-500">
-        Hai già un account?{' '}
+        Already have an account?{' '}
         <a href="/login" className="text-blue-600 underline">
-          Accedi
+          Sign in
         </a>
       </p>
     </form>

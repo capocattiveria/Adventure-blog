@@ -56,13 +56,13 @@ export default function LoginForm() {
         disabled={loading}
         className="bg-blue-600 text-white rounded-lg py-2 font-semibold hover:bg-blue-700 disabled:opacity-60 transition-colors"
       >
-        {loading ? 'Accesso in corso...' : 'Accedi'}
+        {loading ? 'Signing in...' : 'Sign in'}
       </button>
 
       <p className="text-sm text-center text-gray-500">
-        Non hai un account?{' '}
+        Don&apos;t have an account?{' '}
         <a href="/register" className="text-blue-600 underline">
-          Registrati
+          Sign up
         </a>
       </p>
     </form>

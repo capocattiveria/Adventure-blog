@@ -13,7 +13,7 @@ export default function DashboardPage() {
       router.push('/login');
       return;
     }
-    // decodifica il payload del JWT (base64) per leggere l'email
+    // decode the JWT payload (base64) to read the email
     const payload = JSON.parse(atob(token.split('.')[1]));
     setEmail(payload.email);
   }, [router]);
@@ -32,10 +32,10 @@ export default function DashboardPage() {
             onClick={handleLogout}
             className="text-sm text-gray-500 hover:text-red-500 transition-colors"
           >
-            Esci
+            Log out
           </button>
         </div>
-        <p className="text-gray-700">Benvenuto, <span className="font-semibold">{email}</span></p>
+        <p className="text-gray-700">Welcome, <span className="font-semibold">{email}</span></p>
       </div>
     </main>
   );

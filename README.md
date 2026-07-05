@@ -61,17 +61,46 @@ air
 
 ## Struttura del progetto
 
+**Backend**
+
+```
+backend/
+├── cmd/api/              # Entrypoint (main.go)
+├── internal/
+│   ├── db/               # Database connection
+│   ├── handler/          # HTTP handlers (auth, health, posts)
+│   ├── middleware/       # Middleware (JWT auth)
+│   ├── model/            # Domain models (user, post)
+│   ├── repository/       # Data access (users, posts)
+│   └── server/           # Server/router setup
+├── migrations/           # SQL migrations (golang-migrate)
+├── Dockerfile            # Production Docker image
+├── Dockerfile.dev        # Development Docker image
+└── .air.toml             # Hot reload configuration
+```
+
+**Frontend**
+
+```
+web/
+├── app/                  # App Router (pages, layout)
+├── components/           # React components (LoginForm, PostCard, ...)
+├── services/             # API clients (auth, post)
+├── types/                # Shared TypeScript types
+└── Dockerfile
+```
+
+**Root**
+
 ```
 adventure-blog/
-├── backend/              # API Go
-│   ├── Dockerfile.dev    # Immagine Docker per sviluppo
-│   └── ...
-├── mobile/               # App React Native (Expo)
-│   └── ...
+├── backend/                  # Go API
+├── web/                      # Next.js frontend
 ├── .devcontainer/
-│   ├── devcontainer.json # Configurazione Dev Container
-│   └── post-create.sh    # Script di setup (Go tools, dipendenze)
-└── docker-compose.yml    # Orchestrazione container
+│   ├── devcontainer.json     # Dev Container configuration
+│   └── post-create.sh        # Setup script (Go tools, dependencies)
+├── docker-compose.yml         # Container orchestration (production)
+└── docker-compose.dev.yml    # Container orchestration (development)
 ```
 
 ---

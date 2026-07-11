@@ -73,7 +73,7 @@ export default function PostEditorForm({
     try {
       await onSubmit({ title, description, content, publish }, images.map((img) => img.file));
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Errore imprevisto');
+      setError(err instanceof Error ? err.message : 'Unexpected error');
       setSubmitting(false);
     }
   }
@@ -84,23 +84,23 @@ export default function PostEditorForm({
         <FormError message={error} />
 
         <label className="field-label">
-          Titolo
+          Title
           <Input value={title} onChange={(e) => setTitle(e.target.value)} required />
         </label>
 
         <label className="field-label">
-          Descrizione
+          Description
           <Input value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
 
         <label className="field-label">
-          Contenuto (Markdown)
+          Content (Markdown)
           <Textarea value={content} onChange={(e) => setContent(e.target.value)} rows={16} />
         </label>
 
         {existingImages.length > 0 && (
           <div className="image-picker">
-            <span className="field-label">Immagini già caricate</span>
+            <span className="field-label">Already uploaded images</span>
             <div className="image-picker-grid">
               {existingImages.map((url) => (
                 <div className="image-picker-item" key={url}>
@@ -114,7 +114,7 @@ export default function PostEditorForm({
 
         <div className="image-picker">
           <label className="field-label">
-            {existingImages.length > 0 ? 'Aggiungi altre immagini' : 'Immagini'}
+            {existingImages.length > 0 ? 'Add more images' : 'Images'}
             <input type="file" accept="image/*" multiple onChange={handleFilesSelected} />
           </label>
 
@@ -123,12 +123,12 @@ export default function PostEditorForm({
               {images.map((img, i) => (
                 <div className="image-picker-item" key={img.previewUrl}>
                   {/* eslint-disable-next-line @next/next/no-img-element -- local blob: preview, not a remote asset */}
-                  <img src={img.previewUrl} alt={`Anteprima ${i + 1}`} />
+                  <img src={img.previewUrl} alt={`Preview ${i + 1}`} />
                   <button
                     type="button"
                     className="image-picker-remove"
                     onClick={() => handleRemoveImage(i)}
-                    aria-label="Rimuovi immagine"
+                    aria-label="Remove image"
                   >
                     &times;
                   </button>
@@ -144,7 +144,7 @@ export default function PostEditorForm({
             checked={publish}
             onChange={(e) => setPublish(e.target.checked)}
           />
-          Pubblica subito
+          Publish immediately
         </label>
 
         <Button type="submit" disabled={submitting}>
@@ -153,10 +153,10 @@ export default function PostEditorForm({
       </div>
 
       <div className="editor-preview">
-        <h2 className="preview-title">Anteprima</h2>
+        <h2 className="preview-title">Preview</h2>
         <div className="markdown-body">
           <ReactMarkdown remarkPlugins={[remarkGfm]}>
-            {content || '*Scrivi qualcosa...*'}
+            {content || '*Write something...*'}
           </ReactMarkdown>
         </div>
       </div>

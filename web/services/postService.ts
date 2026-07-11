@@ -49,7 +49,7 @@ function fromApi(post: ApiPost): Post {
 
 export async function getPosts(): Promise<Post[]> {
   const res = await fetch(`${BASE_URL}/posts`, { cache: 'no-store' });
-  if (!res.ok) throw new Error('Errore nel caricamento dei post');
+  if (!res.ok) throw new Error('Error loading posts');
   const posts: ApiPost[] = await res.json();
   return posts.map(fromApi);
 }
@@ -62,7 +62,7 @@ export async function getPost(id: string, token?: string): Promise<Post | null> 
     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
   });
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error('Errore nel caricamento del post');
+  if (!res.ok) throw new Error('Error loading post');
   return fromApi(await res.json());
 }
 
@@ -71,8 +71,8 @@ export async function getAllPosts(token: string): Promise<Post[]> {
     cache: 'no-store',
     headers: { Authorization: `Bearer ${token}` },
   });
-  if (res.status === 403) throw new ForbiddenError('Non hai i permessi di amministratore');
-  if (!res.ok) throw new Error('Errore nel caricamento dei post');
+  if (res.status === 403) throw new ForbiddenError('You do not have admin permissions');
+  if (!res.ok) throw new Error('Error loading posts');
   const posts: ApiPost[] = await res.json();
   return posts.map(fromApi);
 }
@@ -86,7 +86,7 @@ export async function createPost(input: CreatePostInput, token: string): Promise
     },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readError(res, 'Errore nella creazione del post'));
+  if (!res.ok) throw new Error(await readError(res, 'Error creating post'));
   return fromApi(await res.json());
 }
 
@@ -96,7 +96,7 @@ export async function getPostForEdit(id: string, token: string): Promise<Post | 
     headers: { Authorization: `Bearer ${token}` },
   });
   if (res.status === 404) return null;
-  if (!res.ok) throw new Error(await readError(res, 'Errore nel caricamento del post'));
+  if (!res.ok) throw new Error(await readError(res, 'Error loading post'));
   return fromApi(await res.json());
 }
 
@@ -109,7 +109,7 @@ export async function updatePost(id: string, input: CreatePostInput, token: stri
     },
     body: JSON.stringify(input),
   });
-  if (!res.ok) throw new Error(await readError(res, 'Errore nel salvataggio del post'));
+  if (!res.ok) throw new Error(await readError(res, 'Error saving post'));
   return fromApi(await res.json());
 }
 
@@ -128,5 +128,5 @@ export async function uploadPostImage(
     headers: { Authorization: `Bearer ${token}` },
     body: form,
   });
-  if (!res.ok) throw new Error(await readError(res, "Errore nel caricamento di un'immagine"));
+  if (!res.ok) throw new Error(await readError(res, 'Error uploading an image'));
 }

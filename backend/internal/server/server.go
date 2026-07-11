@@ -42,7 +42,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 		AllowedHeaders: []string{"Authorization", "Content-Type"},
 	}))
 
-	// #Middleware di Chi router.
+	// Chi router middleware.
 	r.Use(middleware.Logger)
 	r.Use(middleware.Recoverer)
 

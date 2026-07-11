@@ -21,7 +21,7 @@ export default function PostBody({ post }: { post: Post }) {
 
       <p className="post-date">{new Date(post.created_at).toLocaleDateString()}</p>
 
-      {!post.published && <p className="draft-banner">Bozza — non ancora pubblicata</p>}
+      {!post.published && <p className="draft-banner">Draft — not published yet</p>}
 
       <div className="markdown-body">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>

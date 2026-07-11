@@ -41,7 +41,7 @@ export default function DashboardPage() {
         if (err instanceof ForbiddenError) {
           setIsAdmin(false);
         } else {
-          setError('Impossibile caricare i post. Riprova più tardi.');
+          setError('Unable to load posts. Please try again later.');
         }
       });
   }, [router]);
@@ -72,10 +72,10 @@ export default function DashboardPage() {
 
         {isAdmin && (
           <>
-            <Link href="/dashboard/new" className="button">Nuovo post</Link>
+            <Link href="/dashboard/new" className="button">New post</Link>
 
             <div className="post-list">
-              {posts?.length === 0 && <p className="empty-state">Nessun post ancora.</p>}
+              {posts?.length === 0 && <p className="empty-state">No posts yet.</p>}
               {posts?.map((post) => (
                 <div className="post-list-item" key={post.id}>
                   <span
@@ -83,7 +83,7 @@ export default function DashboardPage() {
                       post.published ? 'post-status post-status-published' : 'post-status post-status-draft'
                     }
                   >
-                    {post.published ? 'Pubblicato' : 'Bozza'}
+                    {post.published ? 'Published' : 'Draft'}
                   </span>
                   {post.published ? (
                     <Link href={`/posts/${post.id}`} className="post-list-title">
@@ -95,7 +95,7 @@ export default function DashboardPage() {
                     </Link>
                   )}
                   <Link href={`/dashboard/edit/${post.id}`} className="post-list-edit">
-                    Modifica
+                    Edit
                   </Link>
                 </div>
               ))}

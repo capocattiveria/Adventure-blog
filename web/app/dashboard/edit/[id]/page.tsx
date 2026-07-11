@@ -24,7 +24,7 @@ export default function EditPostPage() {
 
     getPostForEdit(params.id, token)
       .then(setPost)
-      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Errore imprevisto'))
+      .catch((err) => setLoadError(err instanceof Error ? err.message : 'Unexpected error'))
       .finally(() => setLoading(false));
   }, [params.id, router]);
 
@@ -47,14 +47,14 @@ export default function EditPostPage() {
     <main className="editor-page">
       <div className="editor-container">
         <Link href="/dashboard" className="back-link">
-          &larr; Torna alla dashboard
+          &larr; Back to dashboard
         </Link>
 
-        <h1 className="form-title">Modifica post</h1>
+        <h1 className="form-title">Edit post</h1>
 
         <FormError message={loadError} />
-        {loading && <p className="empty-state">Caricamento...</p>}
-        {!loading && !post && !loadError && <p className="empty-state">Post non trovato.</p>}
+        {loading && <p className="empty-state">Loading...</p>}
+        {!loading && !post && !loadError && <p className="empty-state">Post not found.</p>}
 
         {post && (
           <PostEditorForm
@@ -64,8 +64,8 @@ export default function EditPostPage() {
             initialContent={post.content ?? ''}
             initialPublish={post.published}
             existingImages={post.images}
-            submitLabel="Salva modifiche"
-            submittingLabel="Salvataggio..."
+            submitLabel="Save changes"
+            submittingLabel="Saving..."
             onSubmit={handleSubmit}
           />
         )}

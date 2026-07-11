@@ -26,7 +26,7 @@ export async function login(data: LoginRequest): Promise<LoginResponse> {
   });
 
   if (!res.ok) {
-    throw new Error('Credenziali non valide');
+    throw new Error('Invalid credentials');
   }
 
   return res.json();
@@ -40,7 +40,7 @@ export async function register(data: LoginRequest): Promise<User> {
   });
 
   if (!res.ok) {
-    throw new Error('Registrazione fallita');
+    throw new Error('Registration failed');
   }
 
   return res.json();

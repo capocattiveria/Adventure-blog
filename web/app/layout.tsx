@@ -17,7 +17,7 @@ export function generateMetadata(): Metadata {
   const { name } = getSiteConfig();
   return {
     title: name,
-    description: "Storie di viaggio e avventura",
+    description: "Travel and adventure stories",
   };
 }
 

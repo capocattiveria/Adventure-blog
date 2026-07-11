@@ -34,14 +34,14 @@ export default function NewPostPage() {
     <main className="editor-page">
       <div className="editor-container">
         <Link href="/dashboard" className="back-link">
-          &larr; Torna alla dashboard
+          &larr; Back to dashboard
         </Link>
 
-        <h1 className="form-title">Nuovo post</h1>
+        <h1 className="form-title">New post</h1>
 
         <PostEditorForm
-          submitLabel="Crea post"
-          submittingLabel="Salvataggio..."
+          submitLabel="Create post"
+          submittingLabel="Saving..."
           onSubmit={handleSubmit}
         />
       </div>

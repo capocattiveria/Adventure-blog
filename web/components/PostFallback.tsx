@@ -31,7 +31,7 @@ export default function PostFallback({ id }: { id: string }) {
       .catch(() => setState('not-found'));
   }, [id]);
 
-  if (state === 'loading') return <p className="empty-state">Caricamento...</p>;
+  if (state === 'loading') return <p className="empty-state">Loading...</p>;
   if (state === 'not-found') notFound();
   return post ? <PostBody post={post} /> : null;
 }

@@ -20,7 +20,7 @@ export default function PostAdminActions({ postId }: { postId: string }) {
 
   return (
     <Link href={`/dashboard/edit/${postId}`} className="post-edit-link">
-      Modifica post
+      Edit post
     </Link>
   );
 }

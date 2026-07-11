@@ -47,6 +47,9 @@ function fromApi(post: ApiPost): Post {
   };
 }
 
+// getPosts fetches every published post for the public homepage.
+// cache: 'no-store' means this always hits the backend fresh, never a
+// cached response — new/edited posts show up immediately.
 export async function getPosts(): Promise<Post[]> {
   const res = await fetch(`${BASE_URL}/posts`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Error loading posts');
@@ -66,6 +69,9 @@ export async function getPost(id: string, token?: string): Promise<Post | null> 
   return fromApi(await res.json());
 }
 
+// getAllPosts fetches every post (drafts included) for the admin dashboard.
+// Throws ForbiddenError specifically on 403 so the dashboard can tell
+// "not an admin" apart from a real failure — see app/dashboard/page.tsx.
 export async function getAllPosts(token: string): Promise<Post[]> {
   const res = await fetch(`${BASE_URL}/admin/posts`, {
     cache: 'no-store',
@@ -77,6 +83,9 @@ export async function getAllPosts(token: string): Promise<Post[]> {
   return posts.map(fromApi);
 }
 
+// createPost creates a new post as the authenticated (admin) user. Images
+// are uploaded separately afterwards via uploadPostImage, once the post
+// (and its id) exists.
 export async function createPost(input: CreatePostInput, token: string): Promise<Post> {
   const res = await fetch(`${BASE_URL}/posts`, {
     method: 'POST',
@@ -90,6 +99,9 @@ export async function createPost(input: CreatePostInput, token: string): Promise
   return fromApi(await res.json());
 }
 
+// getPostForEdit loads a single post (any state) for the admin edit form —
+// unlike getPost, this always requires a token and always hits the
+// admin-only endpoint, so it works for drafts too.
 export async function getPostForEdit(id: string, token: string): Promise<Post | null> {
   const res = await fetch(`${BASE_URL}/admin/posts/${id}`, {
     cache: 'no-store',
@@ -100,6 +112,8 @@ export async function getPostForEdit(id: string, token: string): Promise<Post | 
   return fromApi(await res.json());
 }
 
+// updatePost overwrites a post's editable fields (full replace, not a
+// partial patch — see PostRepository.Update on the backend).
 export async function updatePost(id: string, input: CreatePostInput, token: string): Promise<Post> {
   const res = await fetch(`${BASE_URL}/admin/posts/${id}`, {
     method: 'PUT',
@@ -113,6 +127,9 @@ export async function updatePost(id: string, input: CreatePostInput, token: stri
   return fromApi(await res.json());
 }
 
+// uploadPostImage attaches one image to an existing post. Called once per
+// file by the editor (see PostEditorForm), with position set to the file's
+// index so the gallery keeps the order the admin picked them in.
 export async function uploadPostImage(
   postId: string,
   file: File,
@@ -122,6 +139,8 @@ export async function uploadPostImage(
   const form = new FormData();
   form.append('image', file);
   form.append('position', String(position));
+  // no Content-Type header here — the browser sets multipart/form-data
+  // with the correct boundary automatically when the body is a FormData
 
   const res = await fetch(`${BASE_URL}/posts/${postId}/images`, {
     method: 'POST',

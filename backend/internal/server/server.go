@@ -1,3 +1,8 @@
+// Package server assembles the chi router: middleware, dependency wiring
+// (repositories -> handlers), and the full route table. internal/handler
+// packages only know about interfaces (PostStore, ImageStore, UserStore);
+// this is the one place that connects them to real Postgres-backed
+// repositories.
 package server
 
 import (

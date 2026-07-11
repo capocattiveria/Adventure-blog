@@ -6,6 +6,9 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import FormError from '@/components/ui/FormError';
 
+// Registration form for /register. Doesn't log the user in automatically —
+// shows a success message with a link to /login instead, since register()
+// only returns the created account, not a token.
 export default function RegisterForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

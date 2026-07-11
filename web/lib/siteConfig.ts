@@ -7,6 +7,8 @@ export interface SiteConfig {
   logo: string | null;
 }
 
+// Used both as the initial value of the in-memory cache and as the fallback
+// returned when app/config/site.yaml is missing or fails to parse.
 const DEFAULT_CONFIG: SiteConfig = { name: 'Adventure Blog', logo: null };
 
 // Normalizes the logo field into something usable as an <img src>:
@@ -26,6 +28,9 @@ function normalizeLogo(logo: unknown): string | null {
   return '/' + trimmed;
 }
 
+// Module-level cache: the file is read at most once per server process
+// (per Next.js worker), not once per request — a redeploy/restart is what
+// picks up edits to site.yaml, not a page refresh.
 let cached: SiteConfig | null = null;
 
 // Reads and parses app/config/site.yaml once per server process. A missing

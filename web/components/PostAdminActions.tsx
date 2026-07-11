@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { decodeToken, getStoredToken } from '@/services/authService';
 
+// "Edit post" link shown on a post page, but only once we've confirmed
+// client-side that the viewer is an admin — renders nothing until then, so
+// non-admins (and the pre-hydration server render) never see it flash.
 export default function PostAdminActions({ postId }: { postId: string }) {
   const [isAdmin, setIsAdmin] = useState(false);
 

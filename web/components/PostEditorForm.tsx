@@ -9,6 +9,8 @@ import Button from '@/components/ui/Button';
 import FormError from '@/components/ui/FormError';
 import { CreatePostInput } from '@/types/post';
 
+// A locally-picked image that hasn't been uploaded yet — previewUrl is a
+// blob: URL (see URL.createObjectURL) valid only in this browser tab.
 interface StagedImage {
   file: File;
   previewUrl: string;
@@ -22,9 +24,15 @@ interface PostEditorFormProps {
   existingImages?: string[];
   submitLabel: string;
   submittingLabel: string;
+  // Left to the caller: this form only collects input, it doesn't know
+  // whether it's creating or updating a post — see NewPostPage/EditPostPage.
   onSubmit: (input: CreatePostInput, newImages: File[]) => Promise<void>;
 }
 
+// Shared form for both "new post" and "edit post" — title/description/content
+// fields with a live markdown preview, plus an image picker. Images are only
+// staged locally (as blob: previews) until submit, when the caller uploads
+// them one by one via onSubmit's newImages argument.
 export default function PostEditorForm({
   initialTitle = '',
   initialDescription = '',

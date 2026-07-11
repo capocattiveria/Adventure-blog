@@ -2,6 +2,18 @@ package model
 
 import "time"
 
+// Post is a blog post, published or draft.
+//
+// PublishedAt is the source of truth for publication state: nil means the
+// post is a draft (only visible to the author/admin), non-nil means it's
+// live on the public site. There is no separate "status" field.
+//
+// Content is tagged omitempty because list endpoints (ListPublished, ListAll)
+// deliberately leave it unset — post bodies can be large and aren't needed
+// until a single post is opened.
+//
+// Images is populated by handlers that also fetch the post's gallery
+// (via ImageStore); repository methods never set it themselves.
 type Post struct {
 	ID           string      `json:"id"`
 	AuthorID     string      `json:"author_id"`

@@ -4,6 +4,9 @@ import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { decodeToken, getStoredToken } from '@/services/authService';
 
+// Login-state-aware nav link for the public homepage header. Starts logged
+// out (matching the server-rendered HTML, which has no access to
+// localStorage) and flips to "Dashboard" after mount if a token is found.
 export default function AuthNav() {
   const [loggedIn, setLoggedIn] = useState(false);
 

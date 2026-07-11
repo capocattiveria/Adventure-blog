@@ -14,6 +14,11 @@ function getEmailFromToken(): string | null {
   return token ? decodeToken(token)?.email ?? null : null;
 }
 
+// Landing page after login. Any authenticated user sees their email; only
+// admins additionally see the post list + "New post" button, gated by
+// whether GET /admin/posts succeeds (see the ForbiddenError handling below)
+// rather than by decoding is_admin from the token — the backend is always
+// the source of truth for what an account can actually do.
 export default function DashboardPage() {
   const [email] = useState(getEmailFromToken);
   const [posts, setPosts] = useState<Post[] | null>(null);

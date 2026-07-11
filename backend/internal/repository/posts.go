@@ -8,10 +8,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// PostRepository handles all SQL queries for the posts table.
 type PostRepository struct {
 	pool *pgxpool.Pool
 }
 
+// NewPostRepository creates a PostRepository with the given connection pool.
 func NewPostRepository(pool *pgxpool.Pool) *PostRepository {
 	return &PostRepository{pool: pool}
 }

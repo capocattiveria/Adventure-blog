@@ -1,3 +1,5 @@
+// Command api is the Adventure Blog backend's HTTP entrypoint. It wires up
+// the database connection and hands off routing to the internal/server package.
 package main
 
 import (
@@ -10,6 +12,8 @@ import (
 )
 
 func main() {
+	// falls back to the docker-compose default so `go run` works out of the
+	// box in the devcontainer without extra setup
 	databaseURL := os.Getenv("DATABASE_URL")
 	if databaseURL == "" {
 		databaseURL = "postgres://adventure:adventure_secret@postgres:5432/adventure_blog?sslmode=disable"

@@ -5,6 +5,10 @@ import PostGallery from '@/components/PostGallery';
 import PostAdminActions from '@/components/PostAdminActions';
 import { Post } from '@/types/post';
 
+// Renders a single post's full content — gallery, title, date, and markdown
+// body. Shared by app/posts/[id]/page.tsx (the normal server-rendered path
+// for published posts) and PostFallback (the client-side path for drafts),
+// so both end up looking identical regardless of how the data was fetched.
 export default function PostBody({ post }: { post: Post }) {
   return (
     <>

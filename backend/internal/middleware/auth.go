@@ -9,8 +9,14 @@ import (
 	"github.com/golang-jwt/jwt/v5"
 )
 
+// contextKey is a distinct type (not string) for context values so keys from
+// this package can never collide with keys another package might set.
 type contextKey string
 
+// UserIDKey and UserEmailKey are the context keys Auth/OptionalAuth populate
+// from the JWT's "sub"/"email" claims. Handlers read them back via
+// r.Context().Value(UserIDKey).(string) — see handler.PostHandler.Create for
+// an example.
 const UserIDKey contextKey = "userID"
 const UserEmailKey contextKey = "userEmail"
 
@@ -38,12 +44,17 @@ func OptionalAuth(next http.Handler) http.Handler {
 	})
 }
 
+// withClaims copies the JWT claims Auth/OptionalAuth care about into ctx.
 func withClaims(ctx context.Context, claims jwt.MapClaims) context.Context {
 	ctx = context.WithValue(ctx, UserIDKey, claims["sub"])
 	ctx = context.WithValue(ctx, UserEmailKey, claims["email"])
 	return ctx
 }
 
+// parseClaims extracts and validates the Bearer token from the Authorization
+// header. Returns ok=false (never an error) for any failure — missing
+// header, malformed token, bad signature, or expiry — since Auth and
+// OptionalAuth react to that the same way regardless of which one it was.
 func parseClaims(r *http.Request) (jwt.MapClaims, bool) {
 	header := r.Header.Get("Authorization")
 	if !strings.HasPrefix(header, "Bearer ") {

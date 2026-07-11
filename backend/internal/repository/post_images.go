@@ -7,10 +7,13 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
+// PostImageRepository handles all SQL queries for the post_images table
+// (a post's image gallery).
 type PostImageRepository struct {
 	pool *pgxpool.Pool
 }
 
+// NewPostImageRepository creates a PostImageRepository with the given connection pool.
 func NewPostImageRepository(pool *pgxpool.Pool) *PostImageRepository {
 	return &PostImageRepository{pool: pool}
 }

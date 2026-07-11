@@ -8,6 +8,8 @@ import FormError from '@/components/ui/FormError';
 import { getPostForEdit, updatePost, uploadPostImage } from '@/services/postService';
 import { CreatePostInput, Post } from '@/types/post';
 
+// Admin "edit post" page — loads an existing post (any state, via the
+// admin-only getPostForEdit) and pre-fills PostEditorForm with it.
 export default function EditPostPage() {
   const router = useRouter();
   const params = useParams<{ id: string }>();
@@ -28,6 +30,9 @@ export default function EditPostPage() {
       .finally(() => setLoading(false));
   }, [params.id, router]);
 
+  // Any newly staged images are appended after the post's existing ones —
+  // startPosition ensures their `position` continues the existing gallery
+  // order instead of colliding with images already at position 0, 1, 2...
   async function handleSubmit(input: CreatePostInput, newImages: File[]) {
     const token = localStorage.getItem('token');
     if (!token || !post) {

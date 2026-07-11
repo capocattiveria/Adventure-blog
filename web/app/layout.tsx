@@ -13,6 +13,8 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+// Dynamic (not a static `metadata` export) so the <title> reflects
+// app/config/site.yaml's name without a rebuild.
 export function generateMetadata(): Metadata {
   const { name } = getSiteConfig();
   return {

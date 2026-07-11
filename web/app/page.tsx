@@ -4,6 +4,10 @@ import AuthNav from '@/components/AuthNav';
 import { getPosts } from '@/services/postService';
 import { getSiteConfig } from '@/lib/siteConfig';
 
+// Public homepage — lists every published post. Server Component, so this
+// runs on every request (getPosts uses cache: 'no-store') and its output is
+// what search engines/anonymous visitors see; logged-in state only shows up
+// after hydration via <AuthNav />.
 export default async function HomePage() {
   const posts = await getPosts();
   const site = getSiteConfig();

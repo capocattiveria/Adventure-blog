@@ -2,6 +2,9 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { Post } from '@/types/post';
 
+// One post preview tile in the homepage grid. Falls back to a placeholder
+// icon when the post has no images (post.thumbnail is '' — see
+// postService.fromApi, which derives it from the first gallery image).
 export default function PostCard({ post }: { post: Post }) {
   return (
     <Link href={`/posts/${post.id}`} className="card">

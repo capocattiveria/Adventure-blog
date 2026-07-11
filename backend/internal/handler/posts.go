@@ -40,6 +40,9 @@ var allowedImageTypes = map[string]string{
 	"image/gif":  ".gif",
 }
 
+// PostStore defines the DB operations PostHandler needs for posts.
+// An interface (rather than *repository.PostRepository directly) so tests
+// can inject a fake without touching a real database.
 type PostStore interface {
 	ListPublished(ctx context.Context) ([]model.Post, error)
 	ListAll(ctx context.Context) ([]model.Post, error)
@@ -50,17 +53,21 @@ type PostStore interface {
 	ExistsByID(ctx context.Context, id string) (bool, error)
 }
 
+// ImageStore defines the DB operations PostHandler needs for a post's
+// image gallery.
 type ImageStore interface {
 	ListByPostID(ctx context.Context, postID string) ([]model.PostImage, error)
 	Create(ctx context.Context, postID, path string, position int) (*model.PostImage, error)
 }
 
+// PostHandler serves every /posts and /admin/posts route.
 type PostHandler struct {
 	posts      PostStore
 	images     ImageStore
-	uploadsDir string
+	uploadsDir string // where UploadImage writes files; also what the static /uploads/* route in server.go serves from
 }
 
+// NewPostHandler creates a PostHandler with its dependencies injected.
 func NewPostHandler(posts PostStore, images ImageStore, uploadsDir string) *PostHandler {
 	return &PostHandler{posts: posts, images: images, uploadsDir: uploadsDir}
 }
@@ -391,6 +398,9 @@ func (h *PostHandler) saveImageFile(r io.Reader, ext string) (string, error) {
 	return path.Join(year, month, filename), nil
 }
 
+// randomHex returns a cryptographically random hex string of n bytes
+// (2n hex characters) — used for opaque image filenames and slug-collision
+// suffixes so nothing is derived from user-controlled input.
 func randomHex(n int) (string, error) {
 	b := make([]byte, n)
 	if _, err := rand.Read(b); err != nil {

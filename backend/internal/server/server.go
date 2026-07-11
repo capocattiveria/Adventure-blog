@@ -8,6 +8,7 @@ package server
 import (
 	"net/http"
 	"os"
+	"time"
 
 	"adventure-blog/internal/handler"
 	custommiddleware "adventure-blog/internal/middleware"
@@ -74,6 +75,10 @@ func New(pool *pgxpool.Pool) http.Handler {
 	r.Handle("/uploads/*", http.StripPrefix("/uploads/", http.FileServer(http.Dir(uploadsDir))))
 
 	r.Route("/auth", func(r chi.Router) {
+		// 10 attempts per 5 minutes per IP — loose enough not to lock out a
+		// user mistyping their password a few times, tight enough to make
+		// brute-forcing a password or spamming account creation impractical.
+		r.Use(custommiddleware.RateLimit(10, 5*time.Minute))
 		r.Post("/register", authHandler.Register)
 		r.Post("/login", authHandler.Login)
 	})

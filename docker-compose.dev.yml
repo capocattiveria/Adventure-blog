@@ -25,6 +25,7 @@ services:
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAILS: ${ADMIN_EMAILS}
+      LOGIN_TIMING_DECOY_HASH: ${LOGIN_TIMING_DECOY_HASH:-}
       # lives inside the bind-mounted repo (see the ..:/workspace mount above),
       # so uploads already persist on the host across container rebuilds —
       # no separate named volume needed in dev.

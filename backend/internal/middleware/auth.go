@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"context"
+	"fmt"
 	"net/http"
 	"os"
 	"strings"
@@ -19,6 +20,18 @@ type contextKey string
 // an example.
 const UserIDKey contextKey = "userID"
 const UserEmailKey contextKey = "userEmail"
+
+// JWTSecret returns the configured JWT signing/verification key. ok is false
+// if JWT_SECRET isn't set — every caller (signing in handler.generateJWT,
+// verifying here) must fail closed in that case. There is deliberately no
+// hardcoded fallback: a fallback key baked into the source is a key any
+// reader of the repo also has, which would let anyone forge valid tokens
+// (including admin ones) the moment JWT_SECRET is ever misconfigured to be
+// empty in a real deployment.
+func JWTSecret() (string, bool) {
+	secret := os.Getenv("JWT_SECRET")
+	return secret, secret != ""
+}
 
 // Auth requires a valid JWT — rejects the request with 401 if missing/invalid.
 func Auth(next http.Handler) http.Handler {
@@ -53,21 +66,30 @@ func withClaims(ctx context.Context, claims jwt.MapClaims) context.Context {
 
 // parseClaims extracts and validates the Bearer token from the Authorization
 // header. Returns ok=false (never an error) for any failure — missing
-// header, malformed token, bad signature, or expiry — since Auth and
-// OptionalAuth react to that the same way regardless of which one it was.
+// header, missing/misconfigured secret, malformed token, wrong signing
+// algorithm, bad signature, or expiry — since Auth and OptionalAuth react to
+// that the same way regardless of which one it was.
 func parseClaims(r *http.Request) (jwt.MapClaims, bool) {
 	header := r.Header.Get("Authorization")
 	if !strings.HasPrefix(header, "Bearer ") {
 		return nil, false
 	}
-
 	tokenStr := strings.TrimPrefix(header, "Bearer ")
-	secret := os.Getenv("JWT_SECRET")
-	if secret == "" {
-		secret = "dev-secret-change-in-production"
+
+	secret, ok := JWTSecret()
+	if !ok {
+		return nil, false
 	}
 
 	token, err := jwt.Parse(tokenStr, func(t *jwt.Token) (interface{}, error) {
+		// Pin the expected signing method — without this check, the keyfunc
+		// hands back the HMAC secret regardless of what algorithm the token
+		// header claims to use. That's the classic "algorithm confusion"
+		// hole: verifying against a signing method the caller doesn't
+		// control is what actually makes the signature check meaningful.
+		if _, isHMAC := t.Method.(*jwt.SigningMethodHMAC); !isHMAC {
+			return nil, fmt.Errorf("unexpected signing method: %v", t.Header["alg"])
+		}
 		return []byte(secret), nil
 	})
 	if err != nil || !token.Valid {

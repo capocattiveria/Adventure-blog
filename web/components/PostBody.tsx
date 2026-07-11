@@ -19,8 +19,6 @@ export default function PostBody({ post }: { post: Post }) {
         &larr; Back to all posts
       </Link>
 
-      <PostGallery images={post.images.map((img) => img.url)} alt={post.title} />
-
       <div className="post-header">
         <h1 className="post-title">{post.title}</h1>
         <PostAdminActions postId={post.id} />
@@ -39,6 +37,8 @@ export default function PostBody({ post }: { post: Post }) {
           {post.content}
         </ReactMarkdown>
       </div>
+
+      <PostGallery images={post.images.map((img) => img.url)} alt={post.title} />
     </>
   );
 }

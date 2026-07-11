@@ -505,7 +505,7 @@ a.post-list-title:hover {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 0.75rem;
-  margin-bottom: 1.5rem;
+  margin-top: 2rem;
 }
 
 .post-gallery-item {
@@ -514,6 +514,13 @@ a.post-list-title:hover {
   background: var(--color-gray-100);
   border-radius: var(--radius-lg);
   overflow: hidden;
+  /* button reset — post-gallery-item is a <button> so thumbnails are clickable */
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  font: inherit;
+  cursor: pointer;
 }
 
 .post-gallery-item img {
@@ -870,4 +877,210 @@ a.post-list-title:hover {
   gap: 0.5rem;
   font-size: 0.875rem;
   color: var(--color-gray-700);
+}
+
+/* ── Image lightbox ────────────────────────────────────────────────────── */
+
+.lightbox-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.85);
+  padding: 2rem;
+}
+
+/* Scroll container for the zoomed image — once the +/- controls scale
+   .lightbox-image past this box's size, overflow: auto turns into
+   scrollbars so you can pan around instead of the image just spilling
+   off-screen.
+   No flex/grid centering here on purpose: CSS-centered overflow content
+   is unreachable via scroll on one side in most browsers (a well-known
+   issue with align-items/justify-content: center + overflow: auto, and
+   margin: auto on the flex item didn't reliably avoid it either). The
+   view is centered from JS instead (see ImageLightbox's scroll effect),
+   which has no such caveat; text-align here only centers the *unscrolled*
+   case where the image already fits with no overflow at all. */
+.lightbox-image-viewport {
+  max-width: calc(100vw - 4rem);
+  max-height: 85vh;
+  overflow: auto;
+  text-align: center;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.4) transparent;
+}
+
+.lightbox-image-viewport::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+.lightbox-image-viewport::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.lightbox-image-viewport::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.lightbox-image-viewport::-webkit-scrollbar-thumb:hover {
+  background-color: rgba(255, 255, 255, 0.6);
+}
+
+/* wraps the <img> so the magnify lens (absolutely positioned) has a sizing
+   anchor — deliberately unconstrained itself (shrink-wraps to the image),
+   so all the actual size limiting happens on .lightbox-image below, using
+   viewport units rather than percentages (a percentage max-width wouldn't
+   resolve reliably against a shrink-to-fit parent like this one). */
+.magnify-wrap {
+  position: relative;
+  display: inline-block;
+  vertical-align: middle;
+}
+
+.lightbox-image {
+  display: inline-block;
+  vertical-align: middle;
+  max-width: calc(100vw - 4rem);
+  max-height: 85vh;
+  object-fit: contain;
+  border-radius: var(--radius);
+  cursor: default;
+  /* zoom is applied as real width/height (see ImageLightbox) rather than
+     transform: scale(), so this transitions the box size, not a transform */
+  transition: width 0.15s ease, height 0.15s ease;
+}
+
+.magnify-lens {
+  position: absolute;
+  pointer-events: none;
+  border-radius: 50%;
+  border: 3px solid #ffffff;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4);
+  background-repeat: no-repeat;
+  z-index: 10;
+}
+
+.lightbox-close {
+  position: absolute;
+  top: 1rem;
+  right: 1rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-size: 1.5rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.lightbox-nav {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 3rem;
+  height: 3rem;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.15);
+  color: #ffffff;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-nav:hover {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.lightbox-prev {
+  left: 1rem;
+}
+
+.lightbox-next {
+  right: 1rem;
+}
+
+.lightbox-toolbar {
+  position: absolute;
+  bottom: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  max-width: calc(100vw - 2rem);
+  background: rgba(0, 0, 0, 0.5);
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-lg);
+}
+
+.lightbox-action {
+  padding: 0.375rem 0.875rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.15);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+
+.lightbox-action:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.25);
+}
+
+.lightbox-action:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lightbox-zoom-level {
+  min-width: 3.25rem;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.8);
+  text-align: center;
+}
+
+.lightbox-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.8);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.lightbox-counter {
+  font-size: 0.8125rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.lightbox-error {
+  position: absolute;
+  bottom: 4.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  color: #ffffff;
+  background: rgba(220, 38, 38, 0.9);
+  padding: 0.375rem 0.75rem;
+  border-radius: var(--radius);
+  font-size: 0.8125rem;
 }

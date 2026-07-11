@@ -1,8 +1,11 @@
 import Link from 'next/link';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import rehypeHighlightLines from 'rehype-highlight-code-lines';
 import PostGallery from '@/components/PostGallery';
 import PostAdminActions from '@/components/PostAdminActions';
+import CodeBlock from '@/components/CodeBlock';
 import { Post } from '@/types/post';
 
 // Renders a single post's full content — gallery, title, date, and markdown
@@ -28,7 +31,13 @@ export default function PostBody({ post }: { post: Post }) {
       {!post.published && <p className="draft-banner">Draft — not published yet</p>}
 
       <div className="markdown-body">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{post.content}</ReactMarkdown>
+        <ReactMarkdown
+          remarkPlugins={[remarkGfm]}
+          rehypePlugins={[rehypeHighlight, [rehypeHighlightLines, { showLineNumbers: true }]]}
+          components={{ pre: CodeBlock }}
+        >
+          {post.content}
+        </ReactMarkdown>
       </div>
     </>
   );

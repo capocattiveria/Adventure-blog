@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"os"
 	"path"
@@ -51,6 +52,7 @@ type PostStore interface {
 	Create(ctx context.Context, authorID, title, slug string, description *string, content string, publish bool) (*model.Post, error)
 	Update(ctx context.Context, id, title string, description *string, content string, publish bool) (*model.Post, error)
 	ExistsByID(ctx context.Context, id string) (bool, error)
+	Delete(ctx context.Context, id string) error
 }
 
 // ImageStore defines the DB operations PostHandler needs for a post's
@@ -296,6 +298,40 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(post)
+}
+
+// Delete handles DELETE /admin/posts/{id}. Protected — admin only.
+// Removes the post (post_images rows cascade automatically) and best-effort
+// deletes its image files from disk — a leftover orphan file is harmless,
+// so a cleanup failure is logged but doesn't fail the request.
+func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
+	id := chi.URLParam(r, "id")
+
+	// fetch image paths before deleting — post_images rows will be gone
+	// once the post row is deleted (ON DELETE CASCADE)
+	images, err := h.images.ListByPostID(r.Context(), id)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	if err := h.posts.Delete(r.Context(), id); err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			http.Error(w, "post not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	for _, img := range images {
+		p := filepath.Join(h.uploadsDir, filepath.FromSlash(img.Path))
+		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+			log.Printf("delete post %s: failed to remove image file %s: %v", id, p, err)
+		}
+	}
+
+	w.WriteHeader(http.StatusNoContent)
 }
 
 // UploadImage handles POST /posts/{id}/images. Protected — admin only.

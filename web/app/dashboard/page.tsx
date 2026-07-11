@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { ForbiddenError, getAllPosts } from '@/services/postService';
+import { deletePost, ForbiddenError, getAllPosts } from '@/services/postService';
 import { decodeToken, getStoredToken } from '@/services/authService';
 import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { Post } from '@/types/post';
@@ -24,6 +24,7 @@ export default function DashboardPage() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
   const site = useSiteConfig();
   const router = useRouter();
 
@@ -54,6 +55,29 @@ export default function DashboardPage() {
   function handleLogout() {
     localStorage.removeItem('token');
     router.push('/login');
+  }
+
+  async function handleDelete(id: string, title: string) {
+    if (!window.confirm(`Delete "${title}"? This also removes its images and cannot be undone.`)) {
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    setError(null);
+    setDeletingId(id);
+    try {
+      await deletePost(id, token);
+      setPosts((prev) => prev?.filter((p) => p.id !== id) ?? null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Unable to delete post.');
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   return (
@@ -102,6 +126,14 @@ export default function DashboardPage() {
                   <Link href={`/dashboard/edit/${post.id}`} className="post-list-edit">
                     Edit
                   </Link>
+                  <button
+                    type="button"
+                    className="post-list-delete"
+                    onClick={() => handleDelete(post.id, post.title)}
+                    disabled={deletingId === post.id}
+                  >
+                    {deletingId === post.id ? 'Deleting...' : 'Delete'}
+                  </button>
                 </div>
               ))}
             </div>

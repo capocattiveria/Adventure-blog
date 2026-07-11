@@ -127,6 +127,17 @@ export async function updatePost(id: string, input: CreatePostInput, token: stri
   return fromApi(await res.json());
 }
 
+// deletePost permanently removes a post (draft or published) and its
+// gallery images, both the DB rows and the files on disk — see
+// PostHandler.Delete on the backend. Not reversible.
+export async function deletePost(id: string, token: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/admin/posts/${id}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(await readError(res, 'Error deleting post'));
+}
+
 // uploadPostImage attaches one image to an existing post. Called once per
 // file by the editor (see PostEditorForm), with position set to the file's
 // index so the gallery keeps the order the admin picked them in.

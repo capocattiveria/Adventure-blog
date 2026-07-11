@@ -233,6 +233,17 @@ a {
   width: auto;
 }
 
+.editor-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.editor-page-header .form-title {
+  justify-content: flex-start;
+}
+
 .form-error {
   color: var(--color-red-500);
   font-size: 0.875rem;
@@ -427,6 +438,26 @@ a.post-list-title:hover {
   text-decoration: underline;
 }
 
+.post-list-delete {
+  flex-shrink: 0;
+  font-size: 0.8125rem;
+  color: var(--color-red-500);
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.post-list-delete:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.post-list-delete:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .post-status {
   flex-shrink: 0;
   font-size: 0.75rem;
@@ -594,12 +625,63 @@ a.post-list-title:hover {
   border-radius: var(--radius);
   padding: 1rem;
   overflow-x: auto;
-  margin: 0 0 1rem;
+  margin: 0;
 }
 
 .markdown-body pre code {
   background: none;
   padding: 0;
+}
+
+/* CodeBlock wraps every fenced <pre> so the copy button can be positioned
+   over it; the block's bottom margin lives here instead of on <pre> itself
+   now that <pre> is no longer a direct child of .markdown-body. */
+.markdown-body .code-block {
+  position: relative;
+  margin: 0 0 1rem;
+}
+
+.markdown-body .code-copy-button {
+  position: absolute;
+  top: 0.5rem;
+  right: 0.5rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-gray-500);
+  background: #ffffff;
+  border: 1px solid var(--color-gray-300);
+  border-radius: var(--radius);
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.markdown-body .code-block:hover .code-copy-button,
+.markdown-body .code-copy-button:focus-visible {
+  opacity: 1;
+}
+
+.markdown-body .code-copy-button:hover {
+  color: var(--color-gray-900);
+  border-color: var(--color-gray-400);
+}
+
+/* Line numbers gutter — see rehype-highlight-code-lines, which wraps each
+   source line in .code-line and adds data-line-number for the numbered ones. */
+.markdown-body .code-line {
+  display: inline-block;
+  min-width: 100%;
+}
+
+.markdown-body .numbered-code-line::before {
+  content: attr(data-line-number);
+  display: inline-block;
+  width: 1.75rem;
+  margin-right: 1rem;
+  color: var(--color-gray-400);
+  text-align: right;
+  user-select: none;
 }
 
 .markdown-body a {

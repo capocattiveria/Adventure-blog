@@ -3,10 +3,13 @@
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import rehypeHighlight from 'rehype-highlight';
+import rehypeHighlightLines from 'rehype-highlight-code-lines';
 import Input from '@/components/ui/Input';
 import Textarea from '@/components/ui/Textarea';
 import Button from '@/components/ui/Button';
 import FormError from '@/components/ui/FormError';
+import CodeBlock from '@/components/CodeBlock';
 import { CreatePostInput } from '@/types/post';
 
 // A locally-picked image that hasn't been uploaded yet — previewUrl is a
@@ -163,7 +166,11 @@ export default function PostEditorForm({
       <div className="editor-preview">
         <h2 className="preview-title">Preview</h2>
         <div className="markdown-body">
-          <ReactMarkdown remarkPlugins={[remarkGfm]}>
+          <ReactMarkdown
+            remarkPlugins={[remarkGfm]}
+            rehypePlugins={[rehypeHighlight, [rehypeHighlightLines, { showLineNumbers: true }]]}
+            components={{ pre: CodeBlock }}
+          >
             {content || '*Write something...*'}
           </ReactMarkdown>
         </div>

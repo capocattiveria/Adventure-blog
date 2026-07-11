@@ -2,6 +2,10 @@ import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { getSiteConfig } from "@/lib/siteConfig";
 import "./globals.css";
+// Token colors for code blocks inside post content (see rehype-highlight in
+// PostBody/PostEditorForm) — our own .markdown-body rules still control the
+// block's background/padding, this only colors the syntax tokens.
+import "highlight.js/styles/github.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",

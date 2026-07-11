@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import PostEditorForm from '@/components/PostEditorForm';
 import FormError from '@/components/ui/FormError';
-import { getPostForEdit, updatePost, uploadPostImage } from '@/services/postService';
+import { deletePost, getPostForEdit, updatePost, uploadPostImage } from '@/services/postService';
 import { CreatePostInput, Post } from '@/types/post';
 
 // Admin "edit post" page — loads an existing post (any state, via the
@@ -16,6 +16,7 @@ export default function EditPostPage() {
   const [post, setPost] = useState<Post | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     const token = localStorage.getItem('token');
@@ -48,6 +49,28 @@ export default function EditPostPage() {
     router.push('/dashboard');
   }
 
+  async function handleDelete() {
+    if (!post) return;
+    if (!window.confirm(`Delete "${post.title}"? This also removes its images and cannot be undone.`)) {
+      return;
+    }
+
+    const token = localStorage.getItem('token');
+    if (!token) {
+      router.push('/login');
+      return;
+    }
+
+    setDeleting(true);
+    try {
+      await deletePost(post.id, token);
+      router.push('/dashboard');
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Unable to delete post.');
+      setDeleting(false);
+    }
+  }
+
   return (
     <main className="editor-page">
       <div className="editor-container">
@@ -55,7 +78,19 @@ export default function EditPostPage() {
           &larr; Back to dashboard
         </Link>
 
-        <h1 className="form-title">Edit post</h1>
+        <div className="editor-page-header">
+          <h1 className="form-title">Edit post</h1>
+          {post && (
+            <button
+              type="button"
+              className="post-list-delete"
+              onClick={handleDelete}
+              disabled={deleting}
+            >
+              {deleting ? 'Deleting...' : 'Delete post'}
+            </button>
+          )}
+        </div>
 
         <FormError message={loadError} />
         {loading && <p className="empty-state">Loading...</p>}

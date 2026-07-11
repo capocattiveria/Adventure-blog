@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"adventure-blog/internal/model"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
@@ -165,6 +166,21 @@ func (r *PostRepository) Create(ctx context.Context, authorID, title, slug strin
 		return nil, err
 	}
 	return &p, nil
+}
+
+// Delete removes a post. post_images rows cascade-delete automatically
+// (ON DELETE CASCADE on the FK) — the caller is responsible for removing
+// the actual image files from disk, since that's outside the database.
+// Returns pgx.ErrNoRows if the post doesn't exist.
+func (r *PostRepository) Delete(ctx context.Context, id string) error {
+	tag, err := r.pool.Exec(ctx, `DELETE FROM posts WHERE id = $1`, id)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return pgx.ErrNoRows
+	}
+	return nil
 }
 
 // ExistsByID reports whether a post exists, regardless of published state.

@@ -87,6 +87,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 		r.Get("/admin/posts", postHandler.ListAll)
 		r.Get("/admin/posts/{id}", postHandler.GetAny)
 		r.Put("/admin/posts/{id}", postHandler.Update)
+		r.Delete("/admin/posts/{id}", postHandler.Delete)
 	})
 
 	return r

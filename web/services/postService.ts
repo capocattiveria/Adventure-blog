@@ -1,4 +1,4 @@
-import { CreatePostInput, Post } from '@/types/post';
+import { CreatePostInput, Post, PostImageRef } from '@/types/post';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -8,6 +8,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 export class ForbiddenError extends Error {}
 
 interface ApiPostImage {
+  id: string;
   path: string;
   position: number;
 }
@@ -33,13 +34,16 @@ async function readError(res: Response, fallback: string): Promise<string> {
 
 function fromApi(post: ApiPost): Post {
   // images come pre-sorted by position from the backend
-  const images = (post.images ?? []).map((img) => `${BASE_URL}/uploads/${img.path}`);
+  const images: PostImageRef[] = (post.images ?? []).map((img) => ({
+    id: img.id,
+    url: `${BASE_URL}/uploads/${img.path}`,
+  }));
 
   return {
     id: post.id,
     title: post.title,
     description: post.description ?? '',
-    thumbnail: images[0] ?? post.thumbnail_url ?? '',
+    thumbnail: images[0]?.url ?? post.thumbnail_url ?? '',
     images,
     created_at: post.created_at,
     content: post.content,
@@ -138,15 +142,17 @@ export async function deletePost(id: string, token: string): Promise<void> {
   if (!res.ok) throw new Error(await readError(res, 'Error deleting post'));
 }
 
-// uploadPostImage attaches one image to an existing post. Called once per
-// file by the editor (see PostEditorForm), with position set to the file's
-// index so the gallery keeps the order the admin picked them in.
+// uploadPostImage attaches one image to an existing post and returns its id
+// + public URL. The editor (see PostEditorForm) calls this the moment a
+// file is picked — position continues the gallery's existing order, the
+// returned URL is inserted into the post content at the cursor, and the id
+// is kept around so the image can be removed again via deletePostImage.
 export async function uploadPostImage(
   postId: string,
   file: File,
   position: number,
   token: string,
-): Promise<void> {
+): Promise<PostImageRef> {
   const form = new FormData();
   form.append('image', file);
   form.append('position', String(position));
@@ -159,4 +165,16 @@ export async function uploadPostImage(
     body: form,
   });
   if (!res.ok) throw new Error(await readError(res, 'Error uploading an image'));
+  const data: { id: string; path: string } = await res.json();
+  return { id: data.id, url: `${BASE_URL}/uploads/${data.path}` };
+}
+
+// deletePostImage removes a single gallery image (DB row + file on disk)
+// without touching the rest of the post — see PostHandler.DeleteImage.
+export async function deletePostImage(postId: string, imageId: string, token: string): Promise<void> {
+  const res = await fetch(`${BASE_URL}/admin/posts/${postId}/images/${imageId}`, {
+    method: 'DELETE',
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!res.ok) throw new Error(await readError(res, 'Error removing image'));
 }

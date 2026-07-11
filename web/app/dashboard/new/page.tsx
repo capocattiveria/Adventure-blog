@@ -1,40 +1,31 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import PostEditorForm from '@/components/PostEditorForm';
-import { createPost, uploadPostImage } from '@/services/postService';
-import { CreatePostInput } from '@/types/post';
+import FormError from '@/components/ui/FormError';
+import { createPost } from '@/services/postService';
 
-// Admin "create post" page. Backend enforcement is what actually matters
-// (POST /posts 403s for non-admins) — this client-side redirect just avoids
-// showing the form to someone who isn't even logged in.
+// Admin "create post" entrypoint. Immediately creates an empty draft and
+// hands off to the edit flow (same page as an existing post) instead of
+// rendering its own form — the editor needs a real post id from the very
+// first render so images can upload inline as they're picked, not just at
+// the end. Backend allows an empty/untitled Create specifically for this.
 export default function NewPostPage() {
   const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!localStorage.getItem('token')) {
-      router.push('/login');
-    }
-  }, [router]);
-
-  // Two-step: create the post first to get its id, then upload each staged
-  // image against that id in order (position = array index), one request
-  // per file — see PostEditorForm for where newImages comes from.
-  async function handleSubmit(input: CreatePostInput, newImages: File[]) {
     const token = localStorage.getItem('token');
     if (!token) {
       router.push('/login');
       return;
     }
 
-    const post = await createPost(input, token);
-    for (let i = 0; i < newImages.length; i++) {
-      await uploadPostImage(post.id, newImages[i], i, token);
-    }
-    router.push('/dashboard');
-  }
+    createPost({ title: '', description: '', content: '', publish: false }, token)
+      .then((post) => router.replace(`/dashboard/edit/${post.id}`))
+      .catch((err) => setError(err instanceof Error ? err.message : 'Unable to create a new post'));
+  }, [router]);
 
   return (
     <main className="editor-page">
@@ -45,11 +36,8 @@ export default function NewPostPage() {
 
         <h1 className="form-title">New post</h1>
 
-        <PostEditorForm
-          submitLabel="Create post"
-          submittingLabel="Saving..."
-          onSubmit={handleSubmit}
-        />
+        <FormError message={error} />
+        {!error && <p className="empty-state">Creating draft...</p>}
       </div>
     </main>
   );

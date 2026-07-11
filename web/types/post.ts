@@ -1,13 +1,20 @@
+// One gallery image, with both its id (needed to delete it — see
+// postService.deletePostImage) and its ready-to-render URL.
+export interface PostImageRef {
+  id: string;
+  url: string;
+}
+
 // Post is the frontend's shape for a blog post — already normalized by
 // postService.fromApi from the backend's snake_case/nullable JSON shape.
-// thumbnail and images are full, ready-to-render URLs (built by prefixing
-// the backend's relative image paths with the API origin), not raw paths.
+// thumbnail is a full, ready-to-render URL (built by prefixing the
+// backend's relative image path with the API origin), not a raw path.
 export interface Post {
   id: string;
   title: string;
   description: string;
   thumbnail: string;
-  images: string[];
+  images: PostImageRef[];
   created_at: string;
   content?: string;
   published: boolean;

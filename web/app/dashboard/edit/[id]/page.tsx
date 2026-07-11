@@ -5,7 +5,7 @@ import { useRouter, useParams } from 'next/navigation';
 import Link from 'next/link';
 import PostEditorForm from '@/components/PostEditorForm';
 import FormError from '@/components/ui/FormError';
-import { deletePost, getPostForEdit, updatePost, uploadPostImage } from '@/services/postService';
+import { deletePost, getPostForEdit, updatePost } from '@/services/postService';
 import { CreatePostInput, Post } from '@/types/post';
 
 // Admin "edit post" page — loads an existing post (any state, via the
@@ -31,10 +31,7 @@ export default function EditPostPage() {
       .finally(() => setLoading(false));
   }, [params.id, router]);
 
-  // Any newly staged images are appended after the post's existing ones —
-  // startPosition ensures their `position` continues the existing gallery
-  // order instead of colliding with images already at position 0, 1, 2...
-  async function handleSubmit(input: CreatePostInput, newImages: File[]) {
+  async function handleSubmit(input: CreatePostInput) {
     const token = localStorage.getItem('token');
     if (!token || !post) {
       router.push('/login');
@@ -42,10 +39,6 @@ export default function EditPostPage() {
     }
 
     await updatePost(post.id, input, token);
-    const startPosition = post.images.length;
-    for (let i = 0; i < newImages.length; i++) {
-      await uploadPostImage(post.id, newImages[i], startPosition + i, token);
-    }
     router.push('/dashboard');
   }
 
@@ -99,11 +92,12 @@ export default function EditPostPage() {
         {post && (
           <PostEditorForm
             key={post.id}
+            postId={post.id}
             initialTitle={post.title}
             initialDescription={post.description}
             initialContent={post.content ?? ''}
             initialPublish={post.published}
-            existingImages={post.images}
+            initialImages={post.images}
             submitLabel="Save changes"
             submittingLabel="Saving..."
             onSubmit={handleSubmit}

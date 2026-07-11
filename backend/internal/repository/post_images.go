@@ -33,6 +33,22 @@ func (r *PostImageRepository) Create(ctx context.Context, postID, path string, p
 	return &img, nil
 }
 
+// Delete removes a single gallery image, scoped to postID so one post's
+// images can't be deleted through another post's URL. Returns the deleted
+// row's path (relative to uploadsDir) so the caller can also remove the
+// file from disk, and pgx.ErrNoRows if no matching image exists.
+func (r *PostImageRepository) Delete(ctx context.Context, postID, id string) (string, error) {
+	var path string
+	err := r.pool.QueryRow(ctx,
+		`DELETE FROM post_images WHERE id = $1 AND post_id = $2 RETURNING path`,
+		id, postID,
+	).Scan(&path)
+	if err != nil {
+		return "", err
+	}
+	return path, nil
+}
+
 // ListByPostID returns a post's gallery images in display order.
 func (r *PostImageRepository) ListByPostID(ctx context.Context, postID string) ([]model.PostImage, error) {
 	rows, err := r.pool.Query(ctx,

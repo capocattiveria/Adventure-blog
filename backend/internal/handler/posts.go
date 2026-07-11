@@ -60,6 +60,7 @@ type PostStore interface {
 type ImageStore interface {
 	ListByPostID(ctx context.Context, postID string) ([]model.PostImage, error)
 	Create(ctx context.Context, postID, path string, position int) (*model.PostImage, error)
+	Delete(ctx context.Context, postID, id string) (string, error)
 }
 
 // PostHandler serves every /posts and /admin/posts route.
@@ -179,10 +180,14 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	// An empty title is allowed here (unlike Update) so the frontend can
+	// silently create an empty draft the moment the "new post" editor opens
+	// — this gives inline image uploads a real post id to attach to before
+	// the admin has typed anything. The editor's title field is still
+	// marked required in the UI for the normal manual-save path.
 	req.Title = strings.TrimSpace(req.Title)
 	if req.Title == "" {
-		http.Error(w, "title is required", http.StatusBadRequest)
-		return
+		req.Title = "Untitled draft"
 	}
 
 	authorID, _ := r.Context().Value(middleware.UserIDKey).(string)
@@ -329,6 +334,32 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 		if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
 			log.Printf("delete post %s: failed to remove image file %s: %v", id, p, err)
 		}
+	}
+
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// DeleteImage handles DELETE /admin/posts/{id}/images/{imageId}. Protected —
+// admin only. Removes a single gallery image (DB row + file on disk) without
+// touching the rest of the post — lets the editor drop an image it just
+// uploaded, or any other image already in the gallery.
+func (h *PostHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
+	postID := chi.URLParam(r, "id")
+	imageID := chi.URLParam(r, "imageId")
+
+	path, err := h.images.Delete(r.Context(), postID, imageID)
+	if err != nil {
+		if errors.Is(err, pgx.ErrNoRows) {
+			http.Error(w, "image not found", http.StatusNotFound)
+			return
+		}
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
+	p := filepath.Join(h.uploadsDir, filepath.FromSlash(path))
+	if err := os.Remove(p); err != nil && !os.IsNotExist(err) {
+		log.Printf("delete image %s: failed to remove file %s: %v", imageID, p, err)
 	}
 
 	w.WriteHeader(http.StatusNoContent)

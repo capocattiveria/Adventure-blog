@@ -21,6 +21,7 @@ services:
       JWT_SECRET: ${JWT_SECRET}
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:3000}
       UPLOADS_DIR: /app/uploads
+      ADMIN_EMAILS: ${ADMIN_EMAILS}
     ports:
       - "${BACKEND_PORT:-8080}:8080"
     volumes:

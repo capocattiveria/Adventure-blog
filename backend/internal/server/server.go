@@ -54,12 +54,15 @@ func New(pool *pgxpool.Pool) http.Handler {
 
 	postRepo := repository.NewPostRepository(pool)
 	postImageRepo := repository.NewPostImageRepository(pool)
-	postHandler := handler.NewPostHandler(postRepo, postImageRepo)
+	postHandler := handler.NewPostHandler(postRepo, postImageRepo, uploadsDir)
 
 	// public routes — no authentication required
 	r.Get("/health", handler.Health)
 	r.Get("/posts", postHandler.List)
-	r.Get("/posts/{id}", postHandler.Get)
+
+	// optional auth: a logged-in user (any account, not just admin) can also
+	// open a draft here, e.g. to preview it before publishing
+	r.With(custommiddleware.OptionalAuth).Get("/posts/{id}", postHandler.Get)
 
 	// serves uploaded post images (paths stored in post_images.path are relative
 	// to uploadsDir, e.g. "2026/07/abc123.jpg" -> GET /uploads/2026/07/abc123.jpg)
@@ -70,10 +73,15 @@ func New(pool *pgxpool.Pool) http.Handler {
 		r.Post("/login", authHandler.Login)
 	})
 
-	// protected routes — JWT middleware applied to the whole group
+	// protected routes — JWT + admin allowlist applied to the whole group
 	r.Group(func(r chi.Router) {
 		r.Use(custommiddleware.Auth)
-		// future routes go here
+		r.Use(custommiddleware.RequireAdmin)
+		r.Post("/posts", postHandler.Create)
+		r.Post("/posts/{id}/images", postHandler.UploadImage)
+		r.Get("/admin/posts", postHandler.ListAll)
+		r.Get("/admin/posts/{id}", postHandler.GetAny)
+		r.Put("/admin/posts/{id}", postHandler.Update)
 	})
 
 	return r

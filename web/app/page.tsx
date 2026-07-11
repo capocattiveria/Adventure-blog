@@ -1,4 +1,6 @@
+import Link from 'next/link';
 import PostCard from '@/components/PostCard';
+import AuthNav from '@/components/AuthNav';
 import { getPosts } from '@/services/postService';
 
 export default async function HomePage() {
@@ -8,9 +10,9 @@ export default async function HomePage() {
     <main className="page">
       <header className="site-header">
         <div className="site-header-inner">
-          <h1 className="site-title">Adventure Blog</h1>
+          <h1 className="site-title-wrap"><Link href="/" className="site-title">Adventure Blog</Link></h1>
           <nav className="nav">
-            <a href="/login" className="nav-link">Sign in</a>
+            <AuthNav />
           </nav>
         </div>
       </header>

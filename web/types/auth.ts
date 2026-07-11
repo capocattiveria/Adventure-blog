@@ -12,3 +12,10 @@ export interface User {
   email: string;
   created_at: string;
 }
+
+export interface TokenPayload {
+  sub: string;
+  email: string;
+  is_admin: boolean;
+  exp: number;
+}

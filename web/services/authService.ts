@@ -1,6 +1,22 @@
-import { LoginRequest, LoginResponse, User } from '@/types/auth';
+import { LoginRequest, LoginResponse, TokenPayload, User } from '@/types/auth';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
+
+export function getStoredToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem('token');
+}
+
+// Decodes the JWT payload client-side (no signature check — the backend is
+// the source of truth for every actual authorization decision; this is only
+// used to drive UI, like showing "Dashboard" vs "Sign in" or an edit link).
+export function decodeToken(token: string): TokenPayload | null {
+  try {
+    return JSON.parse(atob(token.split('.')[1]));
+  } catch {
+    return null;
+  }
+}
 
 export async function login(data: LoginRequest): Promise<LoginResponse> {
   const res = await fetch(`${BASE_URL}/auth/login`, {

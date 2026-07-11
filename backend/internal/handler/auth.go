@@ -8,6 +8,7 @@ import (
 	"os"
 	"time"
 
+	"adventure-blog/internal/middleware"
 	"adventure-blog/internal/model"
 	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
@@ -115,9 +116,10 @@ func generateJWT(user *model.User) (string, error) {
 	}
 
 	claims := jwt.MapClaims{
-		"sub":   user.ID,
-		"email": user.Email,
-		"exp":   time.Now().Add(24 * time.Hour).Unix(),
+		"sub":      user.ID,
+		"email":    user.Email,
+		"is_admin": middleware.IsAdminEmail(user.Email),
+		"exp":      time.Now().Add(24 * time.Hour).Unix(),
 	}
 
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)

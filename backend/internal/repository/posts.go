@@ -2,6 +2,7 @@ package repository
 
 import (
 	"context"
+	"time"
 
 	"adventure-blog/internal/model"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -44,6 +45,34 @@ func (r *PostRepository) ListPublished(ctx context.Context) ([]model.Post, error
 	return posts, rows.Err()
 }
 
+// ListAll returns every post regardless of published state, newest first.
+// Admin-only — used by the dashboard to manage drafts alongside published posts.
+func (r *PostRepository) ListAll(ctx context.Context) ([]model.Post, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT id, author_id, title, slug, description, thumbnail_url, published_at, created_at, updated_at
+		FROM posts
+		ORDER BY created_at DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var posts []model.Post
+	for rows.Next() {
+		var p model.Post
+		if err := rows.Scan(
+			&p.ID, &p.AuthorID, &p.Title, &p.Slug,
+			&p.Description, &p.ThumbnailURL, &p.PublishedAt,
+			&p.CreatedAt, &p.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		posts = append(posts, p)
+	}
+	return posts, rows.Err()
+}
+
 // GetByID returns a single published post, including its content.
 // Returns pgx.ErrNoRows if the post doesn't exist or isn't published.
 func (r *PostRepository) GetByID(ctx context.Context, id string) (*model.Post, error) {
@@ -61,4 +90,86 @@ func (r *PostRepository) GetByID(ctx context.Context, id string) (*model.Post, e
 		return nil, err
 	}
 	return &p, nil
+}
+
+// GetByIDAny returns a single post regardless of published state, including
+// its content. Admin-only — used so drafts can be opened for editing.
+func (r *PostRepository) GetByIDAny(ctx context.Context, id string) (*model.Post, error) {
+	var p model.Post
+	err := r.pool.QueryRow(ctx, `
+		SELECT id, author_id, title, slug, description, content, thumbnail_url, published_at, created_at, updated_at
+		FROM posts
+		WHERE id = $1
+	`, id).Scan(
+		&p.ID, &p.AuthorID, &p.Title, &p.Slug,
+		&p.Description, &p.Content, &p.ThumbnailURL,
+		&p.PublishedAt, &p.CreatedAt, &p.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// Update overwrites a post's editable fields. published_at is cleared when
+// publish is false; set to now the first time publish becomes true; left
+// untouched if the post was already published (so editing doesn't bump its
+// position in the published feed).
+func (r *PostRepository) Update(ctx context.Context, id, title string, description *string, content string, publish bool) (*model.Post, error) {
+	var p model.Post
+	err := r.pool.QueryRow(ctx, `
+		UPDATE posts
+		SET title = $2,
+		    description = $3,
+		    content = $4,
+		    published_at = CASE
+		        WHEN $5 = false THEN NULL
+		        WHEN published_at IS NULL THEN NOW()
+		        ELSE published_at
+		    END
+		WHERE id = $1
+		RETURNING id, author_id, title, slug, description, content, thumbnail_url, published_at, created_at, updated_at
+	`, id, title, description, content, publish).Scan(
+		&p.ID, &p.AuthorID, &p.Title, &p.Slug,
+		&p.Description, &p.Content, &p.ThumbnailURL,
+		&p.PublishedAt, &p.CreatedAt, &p.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// Create inserts a new post. publishedAt is set to now when publish is true,
+// otherwise the post is saved as a draft (published_at NULL).
+func (r *PostRepository) Create(ctx context.Context, authorID, title, slug string, description *string, content string, publish bool) (*model.Post, error) {
+	var publishedAt *time.Time
+	if publish {
+		now := time.Now()
+		publishedAt = &now
+	}
+
+	var p model.Post
+	err := r.pool.QueryRow(ctx, `
+		INSERT INTO posts (author_id, title, slug, description, content, published_at)
+		VALUES ($1, $2, $3, $4, $5, $6)
+		RETURNING id, author_id, title, slug, description, content, thumbnail_url, published_at, created_at, updated_at
+	`, authorID, title, slug, description, content, publishedAt).Scan(
+		&p.ID, &p.AuthorID, &p.Title, &p.Slug,
+		&p.Description, &p.Content, &p.ThumbnailURL,
+		&p.PublishedAt, &p.CreatedAt, &p.UpdatedAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	return &p, nil
+}
+
+// ExistsByID reports whether a post exists, regardless of published state.
+// Unlike GetByID, this includes drafts — needed so images can be attached
+// to a post before it's published.
+func (r *PostRepository) ExistsByID(ctx context.Context, id string) (bool, error) {
+	var exists bool
+	err := r.pool.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM posts WHERE id = $1)`, id).Scan(&exists)
+	return exists, err
 }

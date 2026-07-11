@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import { getSiteConfig } from "@/lib/siteConfig";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -12,10 +13,13 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
-export const metadata: Metadata = {
-  title: "Adventure Blog",
-  description: "Storie di viaggio e avventura",
-};
+export function generateMetadata(): Metadata {
+  const { name } = getSiteConfig();
+  return {
+    title: name,
+    description: "Storie di viaggio e avventura",
+  };
+}
 
 export default function RootLayout({
   children,

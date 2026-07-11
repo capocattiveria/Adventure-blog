@@ -7,7 +7,12 @@ export default function PostCard({ post }: { post: Post }) {
     <Link href={`/posts/${post.id}`} className="card">
       <div className="card-thumb">
         {post.thumbnail ? (
-          <Image src={post.thumbnail} alt={post.title} fill />
+          <Image
+            src={post.thumbnail}
+            alt={post.title}
+            fill
+            sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+          />
         ) : (
           <div className="card-thumb-placeholder">
             <svg fill="none" viewBox="0 0 24 24" stroke="currentColor">

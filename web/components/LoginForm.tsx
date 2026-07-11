@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { login } from '@/services/authService';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import FormError from '@/components/ui/FormError';
@@ -12,6 +13,7 @@ export default function LoginForm() {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const site = useSiteConfig();
   const router = useRouter();
 
   async function handleSubmit(e: { preventDefault(): void }) {
@@ -32,7 +34,13 @@ export default function LoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="form">
-      <h1 className="form-title">Adventure Blog</h1>
+      <h1 className="form-title">
+        {site.logo && (
+          // eslint-disable-next-line @next/next/no-img-element -- small, rarely-changing static asset from config
+          <img src={site.logo} alt="" className="form-logo" />
+        )}
+        {site.name}
+      </h1>
 
       <Input
         type="email"

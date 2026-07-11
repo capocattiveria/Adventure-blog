@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { ForbiddenError, getAllPosts } from '@/services/postService';
 import { decodeToken, getStoredToken } from '@/services/authService';
+import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { Post } from '@/types/post';
 import FormError from '@/components/ui/FormError';
 
@@ -18,6 +19,7 @@ export default function DashboardPage() {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const site = useSiteConfig();
   const router = useRouter();
 
   useEffect(() => {
@@ -53,7 +55,13 @@ export default function DashboardPage() {
     <main className="dashboard">
       <div className="dashboard-inner">
         <div className="dashboard-header">
-          <Link href="/" className="dashboard-title">Adventure Blog</Link>
+          <Link href="/" className="dashboard-title">
+            {site.logo && (
+              // eslint-disable-next-line @next/next/no-img-element -- small, rarely-changing static asset from config
+              <img src={site.logo} alt="" className="dashboard-logo" />
+            )}
+            {site.name}
+          </Link>
           <button onClick={handleLogout} className="logout-button">
             Log out
           </button>

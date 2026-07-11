@@ -70,11 +70,19 @@ a {
 }
 
 .site-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 1.25rem;
   font-weight: 700;
   color: var(--color-gray-900);
   letter-spacing: -0.01em;
   text-decoration: none;
+}
+
+.site-logo {
+  height: 1.5rem;
+  width: auto;
 }
 
 .nav {
@@ -210,11 +218,19 @@ a {
 }
 
 .form-title {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
   font-size: 1.5rem;
   font-weight: 700;
-  text-align: center;
   color: var(--color-gray-900);
   margin: 0;
+}
+
+.form-logo {
+  height: 1.75rem;
+  width: auto;
 }
 
 .form-error {
@@ -336,11 +352,19 @@ a.button {
 }
 
 .dashboard-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
   font-size: 1.5rem;
   font-weight: 700;
   color: var(--color-gray-900);
   margin: 0;
   text-decoration: none;
+}
+
+.dashboard-logo {
+  height: 1.75rem;
+  width: auto;
 }
 
 .logout-button {

@@ -8,7 +8,7 @@ import "time"
 // post is a draft (only visible to the author/admin), non-nil means it's
 // live on the public site. There is no separate "status" field.
 //
-// Content is tagged omitempty because list endpoints (ListPublished, ListAll)
+// Content is tagged omitempty because list endpoints (ListPublishedPage, ListAll)
 // deliberately leave it unset — post bodies can be large and aren't needed
 // until a single post is opened.
 //

@@ -182,6 +182,35 @@ a {
   color: var(--color-gray-400);
 }
 
+.pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.pagination-link {
+  color: var(--color-blue-600);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.pagination-link:hover {
+  text-decoration: underline;
+}
+
+.pagination-disabled {
+  color: var(--color-gray-300);
+  pointer-events: none;
+}
+
+.pagination-status {
+  color: var(--color-gray-400);
+  font-size: 0.8125rem;
+}
+
 /* ── Auth forms (login / register) ────────────────────────────────────── */
 
 .auth-page {

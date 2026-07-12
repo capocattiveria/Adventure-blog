@@ -29,6 +29,9 @@ import (
 const (
 	maxImageUploadSize   = 25 << 20 // 25MB — comfortably covers modern phone camera photos
 	slugCollisionRetries = 3
+
+	defaultPageSize = 10
+	maxPageSize     = 100
 )
 
 // allowedImageTypes maps a sniffed MIME type to the file extension we store it under.
@@ -45,7 +48,7 @@ var allowedImageTypes = map[string]string{
 // An interface (rather than *repository.PostRepository directly) so tests
 // can inject a fake without touching a real database.
 type PostStore interface {
-	ListPublished(ctx context.Context) ([]model.Post, error)
+	ListPublishedPage(ctx context.Context, limit, offset int) ([]model.Post, int, error)
 	ListAll(ctx context.Context) ([]model.Post, error)
 	GetByID(ctx context.Context, id string) (*model.Post, error)
 	GetByIDAny(ctx context.Context, id string) (*model.Post, error)
@@ -87,10 +90,40 @@ func (h *PostHandler) attachImages(ctx context.Context, posts []model.Post) erro
 	return nil
 }
 
+// postPage is the response shape for GET /posts — the page of posts plus
+// enough metadata for the caller to render pagination without guessing at
+// how many published posts exist in total.
+type postPage struct {
+	Posts      []model.Post `json:"posts"`
+	Page       int          `json:"page"`
+	TotalPages int          `json:"total_pages"`
+	Total      int          `json:"total"`
+}
+
+// parsePagination reads page/limit query params, falling back to sane
+// defaults for anything missing or out of range rather than erroring —
+// GET /posts is public and unauthenticated, so a malformed value should
+// just behave like it wasn't sent.
+func parsePagination(r *http.Request) (page, limit int) {
+	page = 1
+	if v, err := strconv.Atoi(r.URL.Query().Get("page")); err == nil && v > 0 {
+		page = v
+	}
+
+	limit = defaultPageSize
+	if v, err := strconv.Atoi(r.URL.Query().Get("limit")); err == nil && v > 0 && v <= maxPageSize {
+		limit = v
+	}
+
+	return page, limit
+}
+
 // List handles GET /posts.
-// Public endpoint — returns only published posts.
+// Public endpoint — returns one page of published posts.
 func (h *PostHandler) List(w http.ResponseWriter, r *http.Request) {
-	posts, err := h.posts.ListPublished(r.Context())
+	page, limit := parsePagination(r)
+
+	posts, total, err := h.posts.ListPublishedPage(r.Context(), limit, (page-1)*limit)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -106,8 +139,13 @@ func (h *PostHandler) List(w http.ResponseWriter, r *http.Request) {
 		posts = []model.Post{}
 	}
 
+	totalPages := (total + limit - 1) / limit
+	if totalPages < 1 {
+		totalPages = 1
+	}
+
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(posts)
+	json.NewEncoder(w).Encode(postPage{Posts: posts, Page: page, TotalPages: totalPages, Total: total})
 }
 
 // ListAll handles GET /admin/posts. Protected — admin only.

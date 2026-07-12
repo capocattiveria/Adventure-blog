@@ -20,6 +20,16 @@ export interface Post {
   published: boolean;
 }
 
+// One page of the public post list, as returned by GET /posts — pagination
+// happens server-side, so the total page count comes from the backend
+// rather than being derived from a full fetched array.
+export interface PostPage {
+  posts: Post[];
+  page: number;
+  totalPages: number;
+  total: number;
+}
+
 // CreatePostInput is what the editor form sends to createPost/updatePost.
 // publish=false saves a draft; publish=true publishes immediately (or keeps
 // an already-published post published — see PostRepository.Update on the backend).

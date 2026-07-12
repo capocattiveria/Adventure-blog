@@ -1,4 +1,4 @@
-import { CreatePostInput, Post, PostImageRef } from '@/types/post';
+import { CreatePostInput, Post, PostImageRef, PostPage } from '@/types/post';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -51,14 +51,28 @@ function fromApi(post: ApiPost): Post {
   };
 }
 
-// getPosts fetches every published post for the public homepage.
+interface ApiPostPage {
+  posts: ApiPost[];
+  page: number;
+  total_pages: number;
+  total: number;
+}
+
+// getPosts fetches one page of published posts for the public homepage —
+// pagination happens on the backend (LIMIT/OFFSET), not by fetching
+// everything and slicing client-side.
 // cache: 'no-store' means this always hits the backend fresh, never a
 // cached response — new/edited posts show up immediately.
-export async function getPosts(): Promise<Post[]> {
-  const res = await fetch(`${BASE_URL}/posts`, { cache: 'no-store' });
+export async function getPosts(page: number, limit: number): Promise<PostPage> {
+  const res = await fetch(`${BASE_URL}/posts?page=${page}&limit=${limit}`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Error loading posts');
-  const posts: ApiPost[] = await res.json();
-  return posts.map(fromApi);
+  const data: ApiPostPage = await res.json();
+  return {
+    posts: data.posts.map(fromApi),
+    page: data.page,
+    totalPages: data.total_pages,
+    total: data.total,
+  };
 }
 
 // token is optional: with it, a logged-in user can also load a draft

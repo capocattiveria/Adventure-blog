@@ -5,11 +5,20 @@ import { parse } from 'yaml';
 export interface SiteConfig {
   name: string;
   logo: string | null;
+  postsPerPage: number;
 }
 
 // Used both as the initial value of the in-memory cache and as the fallback
 // returned when app/config/site.yaml is missing or fails to parse.
-const DEFAULT_CONFIG: SiteConfig = { name: 'Adventure Blog', logo: null };
+const DEFAULT_CONFIG: SiteConfig = { name: 'Adventure Blog', logo: null, postsPerPage: 6 };
+
+// Falls back to the default for anything that isn't a positive integer —
+// 0, negative, non-numeric, or missing would otherwise make the homepage
+// paginate into an infinite number of empty pages.
+function normalizePostsPerPage(value: unknown): number {
+  const n = Number(value);
+  return Number.isInteger(n) && n > 0 ? n : DEFAULT_CONFIG.postsPerPage;
+}
 
 // Normalizes the logo field into something usable as an <img src>:
 // - full URLs pass through unchanged
@@ -46,6 +55,7 @@ export function getSiteConfig(): SiteConfig {
     cached = {
       name: typeof data.name === 'string' && data.name.trim() !== '' ? data.name.trim() : DEFAULT_CONFIG.name,
       logo: normalizeLogo(data.logo),
+      postsPerPage: normalizePostsPerPage(data.postsPerPage),
     };
   } catch (err) {
     console.warn('[siteConfig] falling back to defaults:', err instanceof Error ? err.message : err);

@@ -1,2 +1,3 @@
 name: "UNicoNico"
 # logo: "public/terminal.svg" # optional — a path under /public (e.g. "/logo.png") or a full URL. Empty = text-only.
+postsPerPage: 6 # how many posts the homepage shows before paginating

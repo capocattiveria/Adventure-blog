@@ -19,17 +19,27 @@ func NewPostRepository(pool *pgxpool.Pool) *PostRepository {
 	return &PostRepository{pool: pool}
 }
 
-// ListPublished returns all published posts ordered from newest to oldest.
+// ListPublishedPage returns one page of published posts, newest first,
+// alongside the total number of published posts (for computing page count).
+// Two queries rather than a COUNT(*) OVER() window — that trick returns no
+// row (and so no count) once offset lands past the last page, which is
+// exactly the case callers most need a correct total for.
 // content is intentionally excluded — it is only needed on the single-post page.
-func (r *PostRepository) ListPublished(ctx context.Context) ([]model.Post, error) {
+func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset int) ([]model.Post, int, error) {
+	var total int
+	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM posts WHERE published_at IS NOT NULL`).Scan(&total); err != nil {
+		return nil, 0, err
+	}
+
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, author_id, title, slug, description, thumbnail_url, published_at, created_at, updated_at
 		FROM posts
 		WHERE published_at IS NOT NULL
 		ORDER BY published_at DESC
-	`)
+		LIMIT $1 OFFSET $2
+	`, limit, offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer rows.Close()
 
@@ -41,11 +51,11 @@ func (r *PostRepository) ListPublished(ctx context.Context) ([]model.Post, error
 			&p.Description, &p.ThumbnailURL, &p.PublishedAt,
 			&p.CreatedAt, &p.UpdatedAt,
 		); err != nil {
-			return nil, err
+			return nil, 0, err
 		}
 		posts = append(posts, p)
 	}
-	return posts, rows.Err()
+	return posts, total, rows.Err()
 }
 
 // ListAll returns every post regardless of published state, newest first.

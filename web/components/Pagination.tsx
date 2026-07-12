@@ -7,15 +7,27 @@ export default function Pagination({
   page,
   totalPages,
   basePath = '/',
+  extraParams = {},
 }: {
   page: number;
   totalPages: number;
   basePath?: string;
+  // Non-pagination query params (e.g. the homepage's year/month/tag filter)
+  // to carry over onto the prev/next links, so paging doesn't silently drop
+  // an active filter.
+  extraParams?: Record<string, string>;
 }) {
   if (totalPages <= 1) return null;
 
-  const prevHref = page <= 2 ? basePath : `${basePath}?page=${page - 1}`;
-  const nextHref = `${basePath}?page=${page + 1}`;
+  function hrefFor(targetPage: number): string {
+    const params = new URLSearchParams(extraParams);
+    if (targetPage > 1) params.set('page', String(targetPage));
+    const qs = params.toString();
+    return qs ? `${basePath}?${qs}` : basePath;
+  }
+
+  const prevHref = hrefFor(page - 1);
+  const nextHref = hrefFor(page + 1);
 
   return (
     <nav className="pagination" aria-label="Pagination">

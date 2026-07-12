@@ -21,32 +21,40 @@ func NewPostRepository(pool *pgxpool.Pool) *PostRepository {
 
 // ListPublishedPage returns one page of published posts, newest first,
 // alongside the total number of published posts (for computing page count).
-// tagSlug narrows the result to posts carrying that tag; pass "" for no filter.
+// tagSlug narrows the result to posts carrying that tag; pass "" for no
+// filter. year/month narrow to posts published in that calendar year and/or
+// month; pass 0 for no filter. All three filters combine with AND, so e.g.
+// tagSlug="montagna", year=2026, month=7 means "tagged montagna AND
+// published in July 2026", not any one of the three.
 // Two queries rather than a COUNT(*) OVER() window — that trick returns no
 // row (and so no count) once offset lands past the last page, which is
 // exactly the case callers most need a correct total for.
 // content is intentionally excluded — it is only needed on the single-post page.
-func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset int, tagSlug string) ([]model.Post, int, error) {
-	const countTagFilter = `
+func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset int, tagSlug string, year, month int) ([]model.Post, int, error) {
+	const countFilters = `
 		AND ($1 = '' OR EXISTS (
 			SELECT 1 FROM post_tags pt
 			JOIN tags t ON t.id = pt.tag_id
 			WHERE pt.post_id = posts.id AND t.slug = $1
 		))
+		AND ($2 = 0 OR EXTRACT(YEAR FROM published_at)::int = $2)
+		AND ($3 = 0 OR EXTRACT(MONTH FROM published_at)::int = $3)
 	`
-	const pageTagFilter = `
+	const pageFilters = `
 		AND ($3 = '' OR EXISTS (
 			SELECT 1 FROM post_tags pt
 			JOIN tags t ON t.id = pt.tag_id
 			WHERE pt.post_id = posts.id AND t.slug = $3
 		))
+		AND ($4 = 0 OR EXTRACT(YEAR FROM published_at)::int = $4)
+		AND ($5 = 0 OR EXTRACT(MONTH FROM published_at)::int = $5)
 	`
 
 	var total int
 	if err := r.pool.QueryRow(ctx, `
 		SELECT COUNT(*) FROM posts
-		WHERE published_at IS NOT NULL `+countTagFilter,
-		tagSlug,
+		WHERE published_at IS NOT NULL `+countFilters,
+		tagSlug, year, month,
 	).Scan(&total); err != nil {
 		return nil, 0, err
 	}
@@ -54,10 +62,10 @@ func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset in
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, author_id, title, slug, description, thumbnail_url, published_at, created_at, updated_at
 		FROM posts
-		WHERE published_at IS NOT NULL `+pageTagFilter+`
+		WHERE published_at IS NOT NULL `+pageFilters+`
 		ORDER BY published_at DESC
 		LIMIT $1 OFFSET $2
-	`, limit, offset, tagSlug)
+	`, limit, offset, tagSlug, year, month)
 	if err != nil {
 		return nil, 0, err
 	}
@@ -76,6 +84,31 @@ func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset in
 		posts = append(posts, p)
 	}
 	return posts, total, rows.Err()
+}
+
+// ListPublishedYears returns every calendar year that has at least one
+// published post, newest first — powers the year filter's dropdown options.
+func (r *PostRepository) ListPublishedYears(ctx context.Context) ([]int, error) {
+	rows, err := r.pool.Query(ctx, `
+		SELECT DISTINCT EXTRACT(YEAR FROM published_at)::int AS year
+		FROM posts
+		WHERE published_at IS NOT NULL
+		ORDER BY year DESC
+	`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	var years []int
+	for rows.Next() {
+		var y int
+		if err := rows.Scan(&y); err != nil {
+			return nil, err
+		}
+		years = append(years, y)
+	}
+	return years, rows.Err()
 }
 
 // ListAll returns every post regardless of published state, newest first.

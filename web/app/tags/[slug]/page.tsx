@@ -25,7 +25,7 @@ export default async function TagPage({
   const requestedPage = Number(pageParam);
   const page = Number.isInteger(requestedPage) && requestedPage > 0 ? requestedPage : 1;
 
-  const { posts, totalPages, total } = await getPosts(page, site.postsPerPage, tag.slug);
+  const { posts, totalPages, total } = await getPosts(page, site.postsPerPage, { tagSlug: tag.slug });
 
   const basePath = `/tags/${tag.slug}`;
   if (total > 0 && page > totalPages) {

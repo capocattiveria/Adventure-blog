@@ -68,14 +68,25 @@ interface ApiPostPage {
   total: number;
 }
 
+export interface PostFilters {
+  tagSlug?: string;
+  year?: number;
+  month?: number;
+}
+
 // getPosts fetches one page of published posts for the public homepage (or,
-// with tagSlug, the /tags/[slug] page) — pagination and tag filtering both
+// with tagSlug, the /tags/[slug] page) — pagination and filtering both
 // happen on the backend, not by fetching everything and slicing client-side.
+// tagSlug/year/month combine with AND on the backend (see
+// PostRepository.ListPublishedPage) — passing more than one narrows the
+// result further, it doesn't broaden it.
 // cache: 'no-store' means this always hits the backend fresh, never a
 // cached response — new/edited posts show up immediately.
-export async function getPosts(page: number, limit: number, tagSlug?: string): Promise<PostPage> {
+export async function getPosts(page: number, limit: number, filters: PostFilters = {}): Promise<PostPage> {
   const params = new URLSearchParams({ page: String(page), limit: String(limit) });
-  if (tagSlug) params.set('tag', tagSlug);
+  if (filters.tagSlug) params.set('tag', filters.tagSlug);
+  if (filters.year) params.set('year', String(filters.year));
+  if (filters.month) params.set('month', String(filters.month));
 
   const res = await fetch(`${BASE_URL}/posts?${params}`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Error loading posts');
@@ -86,6 +97,14 @@ export async function getPosts(page: number, limit: number, tagSlug?: string): P
     totalPages: data.total_pages,
     total: data.total,
   };
+}
+
+// getPostYears fetches every calendar year with at least one published post,
+// newest first — used by the homepage filter's year dropdown.
+export async function getPostYears(): Promise<number[]> {
+  const res = await fetch(`${BASE_URL}/posts/years`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Error loading years');
+  return res.json();
 }
 
 // getTags fetches every tag, alphabetically — used by the admin editor's

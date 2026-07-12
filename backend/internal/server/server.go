@@ -66,6 +66,7 @@ func New(pool *pgxpool.Pool) http.Handler {
 	// public routes — no authentication required
 	r.Get("/health", handler.Health)
 	r.Get("/posts", postHandler.List)
+	r.Get("/posts/years", postHandler.ListYears)
 	r.Get("/tags", postHandler.ListTags)
 	r.Get("/tags/{slug}", postHandler.GetTag)
 

@@ -48,7 +48,8 @@ var allowedImageTypes = map[string]string{
 // An interface (rather than *repository.PostRepository directly) so tests
 // can inject a fake without touching a real database.
 type PostStore interface {
-	ListPublishedPage(ctx context.Context, limit, offset int, tagSlug string) ([]model.Post, int, error)
+	ListPublishedPage(ctx context.Context, limit, offset int, tagSlug string, year, month int) ([]model.Post, int, error)
+	ListPublishedYears(ctx context.Context) ([]int, error)
 	ListAll(ctx context.Context) ([]model.Post, error)
 	GetByID(ctx context.Context, id string) (*model.Post, error)
 	GetByIDAny(ctx context.Context, id string) (*model.Post, error)
@@ -169,17 +170,31 @@ func parsePagination(r *http.Request) (page, limit int) {
 	return page, limit
 }
 
+// parseIntParam reads an integer query param, defaulting to 0 (meaning "no
+// filter" to ListPublishedPage) for anything missing or malformed — same
+// lenient philosophy as parsePagination, since GET /posts is public and an
+// odd value should just behave like it wasn't sent rather than erroring.
+func parseIntParam(r *http.Request, key string) int {
+	v, err := strconv.Atoi(r.URL.Query().Get(key))
+	if err != nil || v < 0 {
+		return 0
+	}
+	return v
+}
+
 // List handles GET /posts.
-// Public endpoint — returns one page of published posts. An optional
-// ?tag=<slug> narrows the result to posts carrying that tag (see
-// PostRepository.ListPublishedPage); an unknown slug just yields zero
-// results rather than a 404 — GET /tags/{slug} is what a "tag" page uses to
-// tell an empty tag apart from one that doesn't exist.
+// Public endpoint — returns one page of published posts. Optional ?tag=<slug>,
+// ?year=<yyyy>, and ?month=<1-12> narrow the result (combined with AND — see
+// PostRepository.ListPublishedPage); an unknown/out-of-range value just
+// yields zero results rather than a 404 — GET /tags/{slug} is what a "tag"
+// page uses to tell an empty tag apart from one that doesn't exist.
 func (h *PostHandler) List(w http.ResponseWriter, r *http.Request) {
 	page, limit := parsePagination(r)
 	tagSlug := r.URL.Query().Get("tag")
+	year := parseIntParam(r, "year")
+	month := parseIntParam(r, "month")
 
-	posts, total, err := h.posts.ListPublishedPage(r.Context(), limit, (page-1)*limit, tagSlug)
+	posts, total, err := h.posts.ListPublishedPage(r.Context(), limit, (page-1)*limit, tagSlug, year, month)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
@@ -233,6 +248,23 @@ func (h *PostHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(posts)
+}
+
+// ListYears handles GET /posts/years. Public endpoint — every calendar year
+// with at least one published post, newest first. Powers the year filter's
+// dropdown options.
+func (h *PostHandler) ListYears(w http.ResponseWriter, r *http.Request) {
+	years, err := h.posts.ListPublishedYears(r.Context())
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if years == nil {
+		years = []int{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(years)
 }
 
 // ListTags handles GET /tags. Public endpoint — every tag, alphabetically.

@@ -9,18 +9,17 @@ import { useSiteConfig } from '@/hooks/useSiteConfig';
 import { Post } from '@/types/post';
 import FormError from '@/components/ui/FormError';
 
-function getEmailFromToken(): string | null {
-  const token = getStoredToken();
-  return token ? decodeToken(token)?.email ?? null : null;
-}
-
 // Landing page after login. Any authenticated user sees their email; only
 // admins additionally see the post list + "New post" button, gated by
 // whether GET /admin/posts succeeds (see the ForbiddenError handling below)
 // rather than by decoding is_admin from the token — the backend is always
 // the source of truth for what an account can actually do.
 export default function DashboardPage() {
-  const [email] = useState(getEmailFromToken);
+  // Starts null (matching the server-rendered HTML, which never has access
+  // to localStorage) and is filled in by the effect below — reading the
+  // token during the initial useState would make the client's first render
+  // disagree with the server's and trigger a hydration mismatch.
+  const [email, setEmail] = useState<string | null>(null);
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -29,11 +28,13 @@ export default function DashboardPage() {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem('token');
+    const token = getStoredToken();
     if (!token) {
       router.push('/login');
       return;
     }
+
+    setEmail(decodeToken(token)?.email ?? null);
 
     // /admin/posts 403s for non-admin accounts — that's expected and just
     // hides post management. Any other failure (network, 500, ...) is a

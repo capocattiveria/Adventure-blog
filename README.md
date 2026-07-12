@@ -1,6 +1,6 @@
 # Adventure Blog
 
-Web application for sharing travel adventures. Backend in Go, frontend in Next.js (React), PostgreSQL database and Redis cache.
+Web application for sharing travel adventures. Backend in Go, frontend in Next.js (React), PostgreSQL database.
 
 ---
 
@@ -8,12 +8,12 @@ Web application for sharing travel adventures. Backend in Go, frontend in Next.j
 
 | Layer | Technology |
 |---|---|
-| Backend API | Go 1.22 |
-| Frontend | Next.js (React) |
+| Backend API | Go 1.25, [chi](https://github.com/go-chi/chi) router, [pgx](https://github.com/jackc/pgx) (PostgreSQL driver), [golang-jwt](https://github.com/golang-jwt/jwt) (auth), bcrypt (password hashing) |
+| Frontend | Next.js 16 (React 19), react-markdown + remark-gfm (Markdown rendering), rehype-highlight (code syntax highlighting) |
 | Database | PostgreSQL 16 |
-| Cache | Redis 7 |
-| Hot reload | Air |
+| Hot reload | Air (backend), Next.js dev server (frontend) |
 | DB migrations | golang-migrate |
+| Linting | golangci-lint (backend), ESLint (frontend) |
 
 ---
 
@@ -44,7 +44,7 @@ When VS Code detects the `.devcontainer/devcontainer.json` file, it shows a noti
 
 Click the button. Alternatively: `Ctrl+Shift+P` → `Dev Containers: Reopen in Container`.
 
-VS Code will build the container, start PostgreSQL and Redis, and install all Go tools automatically. The first time takes a few minutes; subsequent rebuilds are much faster thanks to the Docker volumes that act as cache.
+VS Code will build the container, start PostgreSQL, and install all Go tools automatically. The first time takes a few minutes; subsequent rebuilds are much faster thanks to the Docker volumes that act as cache.
 
 ### 3. Start the backend
 
@@ -124,7 +124,6 @@ adventure-blog/
 | Go API | `http://localhost:8080` | started manually with `air` |
 | Next.js web app | `http://localhost:3000` | started manually with `npm run dev` |
 | PostgreSQL | `localhost:5432` | started automatically |
-| Redis | `localhost:6379` | started automatically |
 
 ### PostgreSQL credentials (default)
 
@@ -164,9 +163,6 @@ postgres://adventure:adventure_secret@postgres:5432/adventure_blog?sslmode=disab
 ```bash
 # Check PostgreSQL logs
 docker compose logs postgres
-
-# Check Redis logs
-docker compose logs redis
 
 # Access the database with psql
 psql "$DATABASE_URL"

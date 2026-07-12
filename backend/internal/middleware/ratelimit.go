@@ -10,8 +10,7 @@ import (
 // rateLimiter is a per-key sliding-window counter. In-memory only — fine for
 // a single backend instance (this project's current deployment shape); a
 // multi-replica deployment behind a load balancer would need a shared store
-// (e.g. Redis, already provisioned in docker-compose but not otherwise used
-// by the Go backend yet) so all instances see the same attempt counts.
+// (e.g. Redis) so all instances see the same attempt counts.
 type rateLimiter struct {
 	mu       sync.Mutex
 	attempts map[string][]time.Time

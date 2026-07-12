@@ -18,11 +18,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_healthy
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-adventure}:${POSTGRES_PASSWORD:-adventure_secret}@postgres:5432/${POSTGRES_DB:-adventure_blog}?sslmode=disable
-      REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAILS: ${ADMIN_EMAILS}
       LOGIN_TIMING_DECOY_HASH: ${LOGIN_TIMING_DECOY_HASH:-}
@@ -50,25 +47,8 @@ services:
       timeout: 5s
       retries: 5
 
-  # ── Redis ──────────────────────────────────────────────────────────────────
-  redis:
-    image: redis:7-alpine
-    container_name: adventure_redis
-    restart: unless-stopped
-    ports:
-      - "6379:6379"
-    volumes:
-      - redis_data:/data
-    command: redis-server --appendonly yes
-    healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-
 volumes:
   postgres_data:
-  redis_data:
   go-pkg-mod:
   go-build-cache:
   go-bin:

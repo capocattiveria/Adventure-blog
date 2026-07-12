@@ -1,7 +1,7 @@
 {
   "name": "Adventure Blog",
 
-  // Usa docker-compose per avere anche Postgres e Redis raggiungibili
+  // Usa docker-compose per avere anche Postgres raggiungibile
   "dockerComposeFile": "../docker-compose.dev.yml",
   "service": "devcontainer",
   "workspaceFolder": "/workspace",
@@ -66,11 +66,10 @@
   },
 
   // ── Porte esposte nell'host ──────────────────────────────────────────────
-  "forwardPorts": [8080, 5432, 6379, 8081],
+  "forwardPorts": [8080, 5432, 8081],
   "portsAttributes": {
     "8080": { "label": "Go API" },
     "5432": { "label": "PostgreSQL" },
-    "6379": { "label": "Redis" },
     "8081": { "label": "Expo Web" }
   },
 

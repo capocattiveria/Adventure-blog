@@ -31,7 +31,7 @@ export default async function HomePage() {
         {posts.length === 0 ? (
           <p className="empty-state">No posts yet.</p>
         ) : (
-          <div className="card-grid">
+          <div className="home-post-list">
             {posts.map((post) => (
               <PostCard key={post.id} post={post} />
             ))}

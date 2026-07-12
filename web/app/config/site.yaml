@@ -1,3 +1,23 @@
 name: "u_nico_nico"
 # logo: "public/terminal.svg" # optional — a path under /public (e.g. "/logo.png") or a full URL. Empty = text-only.
 postsPerPage: 6 # how many posts the homepage shows before paginating
+
+# socials: # optional — icon links shown below the homepage intro.
+#   platform picks the icon: github, twitter/x, instagram, linkedin,
+#   youtube, twitch, strava, email/mail, rss — anything else falls back
+#   to a generic link icon. Omit this whole key to show no icons.
+#   - platform: github
+#     url: "https://github.com/yourname"
+#   - platform: instagram
+#     url: "https://instagram.com/yourname"
+#   - platform: email
+#     url: "mailto:you@example.com"
+socials:
+  - platform: github
+    url: "https://github.com/capocattiveria"
+  - platform: instagram
+    url: "https://instagram.com/un_ico_nico_"
+  # - platform: email
+  #   url: "mailto:test@example.com"
+  # - platform: mastodon
+  #   url: "https://mastodon.social/@someone"

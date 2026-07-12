@@ -139,7 +139,24 @@ a {
 }
 
 .home-intro {
+  margin: 0 0 1.25rem;
+}
+
+.social-links {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
   margin: 0 0 2.5rem;
+}
+
+.social-links a {
+  display: inline-flex;
+  color: var(--color-muted);
+  transition: color 0.15s ease;
+}
+
+.social-links a:hover {
+  color: var(--foreground);
 }
 
 .home-post-list {

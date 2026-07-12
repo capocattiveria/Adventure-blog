@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm';
 import PostCard from '@/components/PostCard';
 import Pagination from '@/components/Pagination';
 import PostFilterPopup from '@/components/PostFilterPopup';
+import SocialLinks from '@/components/SocialLinks';
 import { getPosts, getPostYears, getTags } from '@/services/postService';
 import { getSiteConfig } from '@/lib/siteConfig';
 import { getIntroContent } from '@/lib/intro';
@@ -82,6 +83,8 @@ export default async function HomePage({
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{intro}</ReactMarkdown>
           </div>
         )}
+
+        <SocialLinks socials={site.socials} />
 
         <PostFilterPopup years={years} tags={tags} initialYear={year} initialMonth={month} initialTag={tagSlug} />
 

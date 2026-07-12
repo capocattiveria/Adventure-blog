@@ -8,9 +8,9 @@ import Input from '@/components/ui/Input';
 import Button from '@/components/ui/Button';
 import FormError from '@/components/ui/FormError';
 
-// Login form for /login. On success, stores the JWT in localStorage (the
-// only place auth state lives client-side — see authService.getStoredToken)
-// and redirects to the dashboard.
+// Login form for /admin/login. On success, stores the JWT in localStorage
+// (the only place auth state lives client-side — see authService.getStoredToken)
+// and redirects to the admin dashboard.
 export default function LoginForm() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -27,7 +27,7 @@ export default function LoginForm() {
     try {
       const { token } = await login({ email, password });
       localStorage.setItem('token', token);
-      router.push('/dashboard');
+      router.push('/admin');
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unexpected error');
     } finally {

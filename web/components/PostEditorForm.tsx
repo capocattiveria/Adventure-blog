@@ -16,7 +16,7 @@ import { CreatePostInput, PostImageRef } from '@/types/post';
 
 interface PostEditorFormProps {
   // The post this form edits — always a real, already-created post (even for
-  // "new post": see app/dashboard/new/page.tsx, which creates an empty draft
+  // "new post": see app/admin/new/page.tsx, which creates an empty draft
   // and redirects into the edit flow before this form ever renders). That's
   // what lets image uploads happen immediately instead of waiting for submit.
   postId: string;

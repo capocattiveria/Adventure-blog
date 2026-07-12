@@ -75,7 +75,7 @@ export async function getPost(id: string, token?: string): Promise<Post | null> 
 
 // getAllPosts fetches every post (drafts included) for the admin dashboard.
 // Throws ForbiddenError specifically on 403 so the dashboard can tell
-// "not an admin" apart from a real failure — see app/dashboard/page.tsx.
+// "not an admin" apart from a real failure — see app/admin/page.tsx.
 export async function getAllPosts(token: string): Promise<Post[]> {
   const res = await fetch(`${BASE_URL}/admin/posts`, {
     cache: 'no-store',

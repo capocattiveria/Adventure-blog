@@ -18,19 +18,19 @@ export default function NewPostPage() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
 
     createPost({ title: '', description: '', content: '', publish: false }, token)
-      .then((post) => router.replace(`/dashboard/edit/${post.id}`))
+      .then((post) => router.replace(`/admin/edit/${post.id}`))
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to create a new post'));
   }, [router]);
 
   return (
     <main className="editor-page">
       <div className="editor-container">
-        <Link href="/dashboard" className="back-link">
+        <Link href="/admin" className="back-link">
           &larr; Back to dashboard
         </Link>
 

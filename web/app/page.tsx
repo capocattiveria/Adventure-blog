@@ -1,13 +1,12 @@
 import Link from 'next/link';
 import PostCard from '@/components/PostCard';
-import AuthNav from '@/components/AuthNav';
 import { getPosts } from '@/services/postService';
 import { getSiteConfig } from '@/lib/siteConfig';
 
 // Public homepage — lists every published post. Server Component, so this
 // runs on every request (getPosts uses cache: 'no-store') and its output is
-// what search engines/anonymous visitors see; logged-in state only shows up
-// after hydration via <AuthNav />.
+// what search engines/anonymous visitors see. No sign-in entry point here —
+// admin access only happens via the unlinked /admin/login route.
 export default async function HomePage() {
   const posts = await getPosts();
   const site = getSiteConfig();
@@ -25,9 +24,6 @@ export default async function HomePage() {
               {site.name}
             </Link>
           </h1>
-          <nav className="nav">
-            <AuthNav />
-          </nav>
         </div>
       </header>
 

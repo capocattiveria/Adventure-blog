@@ -40,7 +40,7 @@ export default function RegisterForm() {
     return (
       <div className="success-box">
         <p className="success-message">Account created successfully!</p>
-        <a href="/login" className="link">
+        <a href="/admin/login" className="link">
           Go to sign in
         </a>
       </div>
@@ -83,7 +83,7 @@ export default function RegisterForm() {
 
       <p className="form-footer">
         Already have an account?{' '}
-        <a href="/login" className="link">
+        <a href="/admin/login" className="link">
           Sign in
         </a>
       </p>

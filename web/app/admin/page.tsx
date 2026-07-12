@@ -14,7 +14,7 @@ import FormError from '@/components/ui/FormError';
 // whether GET /admin/posts succeeds (see the ForbiddenError handling below)
 // rather than by decoding is_admin from the token — the backend is always
 // the source of truth for what an account can actually do.
-export default function DashboardPage() {
+export default function AdminPage() {
   // Starts null (matching the server-rendered HTML, which never has access
   // to localStorage) and is filled in by the effect below — reading the
   // token during the initial useState would make the client's first render
@@ -30,7 +30,7 @@ export default function DashboardPage() {
   useEffect(() => {
     const token = getStoredToken();
     if (!token) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
 
@@ -55,7 +55,7 @@ export default function DashboardPage() {
 
   function handleLogout() {
     localStorage.removeItem('token');
-    router.push('/login');
+    router.push('/admin/login');
   }
 
   async function handleDelete(id: string, title: string) {
@@ -65,7 +65,7 @@ export default function DashboardPage() {
 
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
 
@@ -102,7 +102,7 @@ export default function DashboardPage() {
 
         {isAdmin && (
           <>
-            <Link href="/dashboard/new" className="button">New post</Link>
+            <Link href="/admin/new" className="button">New post</Link>
 
             <div className="post-list">
               {posts?.length === 0 && <p className="empty-state">No posts yet.</p>}
@@ -120,11 +120,11 @@ export default function DashboardPage() {
                       {post.title}
                     </Link>
                   ) : (
-                    <Link href={`/dashboard/edit/${post.id}`} className="post-list-title">
+                    <Link href={`/admin/edit/${post.id}`} className="post-list-title">
                       {post.title}
                     </Link>
                   )}
-                  <Link href={`/dashboard/edit/${post.id}`} className="post-list-edit">
+                  <Link href={`/admin/edit/${post.id}`} className="post-list-edit">
                     Edit
                   </Link>
                   <button

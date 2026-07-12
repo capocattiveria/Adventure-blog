@@ -21,7 +21,7 @@ export default function EditPostPage() {
   useEffect(() => {
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
 
@@ -34,12 +34,12 @@ export default function EditPostPage() {
   async function handleSubmit(input: CreatePostInput) {
     const token = localStorage.getItem('token');
     if (!token || !post) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
 
     await updatePost(post.id, input, token);
-    router.push('/dashboard');
+    router.push('/admin');
   }
 
   async function handleDelete() {
@@ -50,14 +50,14 @@ export default function EditPostPage() {
 
     const token = localStorage.getItem('token');
     if (!token) {
-      router.push('/login');
+      router.push('/admin/login');
       return;
     }
 
     setDeleting(true);
     try {
       await deletePost(post.id, token);
-      router.push('/dashboard');
+      router.push('/admin');
     } catch (err) {
       setLoadError(err instanceof Error ? err.message : 'Unable to delete post.');
       setDeleting(false);
@@ -67,7 +67,7 @@ export default function EditPostPage() {
   return (
     <main className="editor-page">
       <div className="editor-container">
-        <Link href="/dashboard" className="back-link">
+        <Link href="/admin" className="back-link">
           &larr; Back to dashboard
         </Link>
 

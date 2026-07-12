@@ -22,7 +22,7 @@ export default function PostAdminActions({ postId }: { postId: string }) {
   if (!isAdmin) return null;
 
   return (
-    <Link href={`/dashboard/edit/${postId}`} className="post-edit-link">
+    <Link href={`/admin/edit/${postId}`} className="post-edit-link">
       Edit post
     </Link>
   );

@@ -24,6 +24,9 @@ export default async function HomePage() {
               {site.name}
             </Link>
           </h1>
+          <nav className="nav">
+            <Link href="/about" className="nav-link">About</Link>
+          </nav>
         </div>
       </header>
 

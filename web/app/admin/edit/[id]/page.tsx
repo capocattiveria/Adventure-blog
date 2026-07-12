@@ -98,6 +98,7 @@ export default function EditPostPage() {
             initialContent={post.content ?? ''}
             initialPublish={post.published}
             initialImages={post.images}
+            initialTags={post.tags.map((t) => t.name)}
             submitLabel="Save changes"
             submittingLabel="Saving..."
             onSubmit={handleSubmit}

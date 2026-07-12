@@ -6,6 +6,7 @@ import rehypeHighlightLines from 'rehype-highlight-code-lines';
 import PostGallery from '@/components/PostGallery';
 import PostAdminActions from '@/components/PostAdminActions';
 import CodeBlock from '@/components/CodeBlock';
+import TagList from '@/components/TagList';
 import { Post } from '@/types/post';
 
 // Renders a single post's full content — gallery, title, date, and markdown
@@ -25,6 +26,8 @@ export default function PostBody({ post }: { post: Post }) {
       </div>
 
       <p className="post-date">{new Date(post.created_at).toLocaleDateString()}</p>
+
+      <TagList tags={post.tags} />
 
       {!post.published && <p className="draft-banner">Draft — not published yet</p>}
 

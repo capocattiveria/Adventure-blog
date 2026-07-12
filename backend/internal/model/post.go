@@ -12,8 +12,9 @@ import "time"
 // deliberately leave it unset — post bodies can be large and aren't needed
 // until a single post is opened.
 //
-// Images is populated by handlers that also fetch the post's gallery
-// (via ImageStore); repository methods never set it themselves.
+// Images and Tags are populated by handlers that also fetch the post's
+// gallery/tags (via ImageStore/TagStore); repository methods never set them
+// themselves.
 type Post struct {
 	ID           string      `json:"id"`
 	AuthorID     string      `json:"author_id"`
@@ -26,4 +27,5 @@ type Post struct {
 	CreatedAt    time.Time   `json:"created_at"`
 	UpdatedAt    time.Time   `json:"updated_at"`
 	Images       []PostImage `json:"images,omitempty"`
+	Tags         []Tag       `json:"tags,omitempty"`
 }

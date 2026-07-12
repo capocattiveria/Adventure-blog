@@ -21,23 +21,43 @@ func NewPostRepository(pool *pgxpool.Pool) *PostRepository {
 
 // ListPublishedPage returns one page of published posts, newest first,
 // alongside the total number of published posts (for computing page count).
+// tagSlug narrows the result to posts carrying that tag; pass "" for no filter.
 // Two queries rather than a COUNT(*) OVER() window — that trick returns no
 // row (and so no count) once offset lands past the last page, which is
 // exactly the case callers most need a correct total for.
 // content is intentionally excluded — it is only needed on the single-post page.
-func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset int) ([]model.Post, int, error) {
+func (r *PostRepository) ListPublishedPage(ctx context.Context, limit, offset int, tagSlug string) ([]model.Post, int, error) {
+	const countTagFilter = `
+		AND ($1 = '' OR EXISTS (
+			SELECT 1 FROM post_tags pt
+			JOIN tags t ON t.id = pt.tag_id
+			WHERE pt.post_id = posts.id AND t.slug = $1
+		))
+	`
+	const pageTagFilter = `
+		AND ($3 = '' OR EXISTS (
+			SELECT 1 FROM post_tags pt
+			JOIN tags t ON t.id = pt.tag_id
+			WHERE pt.post_id = posts.id AND t.slug = $3
+		))
+	`
+
 	var total int
-	if err := r.pool.QueryRow(ctx, `SELECT COUNT(*) FROM posts WHERE published_at IS NOT NULL`).Scan(&total); err != nil {
+	if err := r.pool.QueryRow(ctx, `
+		SELECT COUNT(*) FROM posts
+		WHERE published_at IS NOT NULL `+countTagFilter,
+		tagSlug,
+	).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
 	rows, err := r.pool.Query(ctx, `
 		SELECT id, author_id, title, slug, description, thumbnail_url, published_at, created_at, updated_at
 		FROM posts
-		WHERE published_at IS NOT NULL
+		WHERE published_at IS NOT NULL `+pageTagFilter+`
 		ORDER BY published_at DESC
 		LIMIT $1 OFFSET $2
-	`, limit, offset)
+	`, limit, offset, tagSlug)
 	if err != nil {
 		return nil, 0, err
 	}

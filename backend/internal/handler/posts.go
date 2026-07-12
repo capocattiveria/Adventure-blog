@@ -48,7 +48,7 @@ var allowedImageTypes = map[string]string{
 // An interface (rather than *repository.PostRepository directly) so tests
 // can inject a fake without touching a real database.
 type PostStore interface {
-	ListPublishedPage(ctx context.Context, limit, offset int) ([]model.Post, int, error)
+	ListPublishedPage(ctx context.Context, limit, offset int, tagSlug string) ([]model.Post, int, error)
 	ListAll(ctx context.Context) ([]model.Post, error)
 	GetByID(ctx context.Context, id string) (*model.Post, error)
 	GetByIDAny(ctx context.Context, id string) (*model.Post, error)
@@ -66,16 +66,26 @@ type ImageStore interface {
 	Delete(ctx context.Context, postID, id string) (string, error)
 }
 
-// PostHandler serves every /posts and /admin/posts route.
+// TagStore defines the DB operations PostHandler needs for tags.
+type TagStore interface {
+	ListAll(ctx context.Context) ([]model.Tag, error)
+	ListByPostID(ctx context.Context, postID string) ([]model.Tag, error)
+	GetBySlug(ctx context.Context, tagSlug string) (*model.Tag, error)
+	GetOrCreateByNames(ctx context.Context, names []string) ([]model.Tag, error)
+	SetPostTags(ctx context.Context, postID string, tagIDs []string) error
+}
+
+// PostHandler serves every /posts, /admin/posts, and /tags route.
 type PostHandler struct {
 	posts      PostStore
 	images     ImageStore
+	tags       TagStore
 	uploadsDir string // where UploadImage writes files; also what the static /uploads/* route in server.go serves from
 }
 
 // NewPostHandler creates a PostHandler with its dependencies injected.
-func NewPostHandler(posts PostStore, images ImageStore, uploadsDir string) *PostHandler {
-	return &PostHandler{posts: posts, images: images, uploadsDir: uploadsDir}
+func NewPostHandler(posts PostStore, images ImageStore, tags TagStore, uploadsDir string) *PostHandler {
+	return &PostHandler{posts: posts, images: images, tags: tags, uploadsDir: uploadsDir}
 }
 
 // attachImages fills in each post's gallery images, in display order.
@@ -88,6 +98,47 @@ func (h *PostHandler) attachImages(ctx context.Context, posts []model.Post) erro
 		posts[i].Images = images
 	}
 	return nil
+}
+
+// attachTags fills in each post's tags, alphabetically.
+func (h *PostHandler) attachTags(ctx context.Context, posts []model.Post) error {
+	for i := range posts {
+		tags, err := h.tags.ListByPostID(ctx, posts[i].ID)
+		if err != nil {
+			return err
+		}
+		posts[i].Tags = tags
+	}
+	return nil
+}
+
+// setPostTags resolves a set of tag names (creating any that don't already
+// exist) and assigns exactly that set to post — used by Create and Update,
+// which both take the post's full desired tag list, not a delta.
+func (h *PostHandler) setPostTags(ctx context.Context, post *model.Post, names []string) error {
+	tags, err := h.tags.GetOrCreateByNames(ctx, names)
+	if err != nil {
+		return err
+	}
+
+	seen := make(map[string]bool, len(tags))
+	tagIDs := make([]string, 0, len(tags))
+	for _, t := range tags {
+		if !seen[t.ID] {
+			seen[t.ID] = true
+			tagIDs = append(tagIDs, t.ID)
+		}
+	}
+
+	if err := h.tags.SetPostTags(ctx, post.ID, tagIDs); err != nil {
+		return err
+	}
+
+	// re-fetch rather than reusing `tags` directly: that slice can contain
+	// duplicates (two input names resolving to the same tag) and isn't
+	// alphabetically ordered like every other post-tags response.
+	post.Tags, err = h.tags.ListByPostID(ctx, post.ID)
+	return err
 }
 
 // postPage is the response shape for GET /posts — the page of posts plus
@@ -119,17 +170,26 @@ func parsePagination(r *http.Request) (page, limit int) {
 }
 
 // List handles GET /posts.
-// Public endpoint — returns one page of published posts.
+// Public endpoint — returns one page of published posts. An optional
+// ?tag=<slug> narrows the result to posts carrying that tag (see
+// PostRepository.ListPublishedPage); an unknown slug just yields zero
+// results rather than a 404 — GET /tags/{slug} is what a "tag" page uses to
+// tell an empty tag apart from one that doesn't exist.
 func (h *PostHandler) List(w http.ResponseWriter, r *http.Request) {
 	page, limit := parsePagination(r)
+	tagSlug := r.URL.Query().Get("tag")
 
-	posts, total, err := h.posts.ListPublishedPage(r.Context(), limit, (page-1)*limit)
+	posts, total, err := h.posts.ListPublishedPage(r.Context(), limit, (page-1)*limit, tagSlug)
 	if err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
 
 	if err := h.attachImages(r.Context(), posts); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if err := h.attachTags(r.Context(), posts); err != nil {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
@@ -162,6 +222,10 @@ func (h *PostHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "internal error", http.StatusInternalServerError)
 		return
 	}
+	if err := h.attachTags(r.Context(), posts); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
 	if posts == nil {
 		posts = []model.Post{}
@@ -169,6 +233,38 @@ func (h *PostHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(posts)
+}
+
+// ListTags handles GET /tags. Public endpoint — every tag, alphabetically.
+// Used by the admin editor's tag picker and to power any public tag index.
+func (h *PostHandler) ListTags(w http.ResponseWriter, r *http.Request) {
+	tags, err := h.tags.ListAll(r.Context())
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	if tags == nil {
+		tags = []model.Tag{}
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(tags)
+}
+
+// GetTag handles GET /tags/{slug}. Public endpoint — resolves a single tag,
+// so the /tags/{slug} page can render its name and tell "no posts yet"
+// apart from "this tag doesn't exist" (404).
+func (h *PostHandler) GetTag(w http.ResponseWriter, r *http.Request) {
+	tagSlug := chi.URLParam(r, "slug")
+
+	tag, err := h.tags.GetBySlug(r.Context(), tagSlug)
+	if err != nil {
+		http.Error(w, "tag not found", http.StatusNotFound)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(tag)
 }
 
 // Get handles GET /posts/{id}.
@@ -198,15 +294,23 @@ func (h *PostHandler) Get(w http.ResponseWriter, r *http.Request) {
 	}
 	post.Images = images
 
+	tags, err := h.tags.ListByPostID(r.Context(), post.ID)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	post.Tags = tags
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(post)
 }
 
 type createPostRequest struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Content     string `json:"content"`
-	Publish     bool   `json:"publish"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Content     string   `json:"content"`
+	Publish     bool     `json:"publish"`
+	Tags        []string `json:"tags"`
 }
 
 // Create handles POST /posts. Protected — admin only.
@@ -267,6 +371,11 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	if err := h.setPostTags(r.Context(), post, req.Tags); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusCreated)
 	json.NewEncoder(w).Encode(post)
@@ -290,15 +399,23 @@ func (h *PostHandler) GetAny(w http.ResponseWriter, r *http.Request) {
 	}
 	post.Images = images
 
+	tags, err := h.tags.ListByPostID(r.Context(), post.ID)
+	if err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
+	post.Tags = tags
+
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(post)
 }
 
 type updatePostRequest struct {
-	Title       string `json:"title"`
-	Description string `json:"description"`
-	Content     string `json:"content"`
-	Publish     bool   `json:"publish"`
+	Title       string   `json:"title"`
+	Description string   `json:"description"`
+	Content     string   `json:"content"`
+	Publish     bool     `json:"publish"`
+	Tags        []string `json:"tags"`
 }
 
 // Update handles PUT /admin/posts/{id}. Protected — admin only.
@@ -338,6 +455,11 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	post.Images = images
+
+	if err := h.setPostTags(r.Context(), post, req.Tags); err != nil {
+		http.Error(w, "internal error", http.StatusInternalServerError)
+		return
+	}
 
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(post)

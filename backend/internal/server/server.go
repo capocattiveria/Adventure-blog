@@ -60,11 +60,14 @@ func New(pool *pgxpool.Pool) http.Handler {
 
 	postRepo := repository.NewPostRepository(pool)
 	postImageRepo := repository.NewPostImageRepository(pool)
-	postHandler := handler.NewPostHandler(postRepo, postImageRepo, uploadsDir)
+	tagRepo := repository.NewTagRepository(pool)
+	postHandler := handler.NewPostHandler(postRepo, postImageRepo, tagRepo, uploadsDir)
 
 	// public routes — no authentication required
 	r.Get("/health", handler.Health)
 	r.Get("/posts", postHandler.List)
+	r.Get("/tags", postHandler.ListTags)
+	r.Get("/tags/{slug}", postHandler.GetTag)
 
 	// optional auth: a logged-in user (any account, not just admin) can also
 	// open a draft here, e.g. to preview it before publishing

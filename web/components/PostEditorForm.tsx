@@ -10,6 +10,7 @@ import Textarea from '@/components/ui/Textarea';
 import Button from '@/components/ui/Button';
 import FormError from '@/components/ui/FormError';
 import CodeBlock from '@/components/CodeBlock';
+import TagInput from '@/components/TagInput';
 import { getStoredToken } from '@/services/authService';
 import { deletePostImage, uploadPostImage } from '@/services/postService';
 import { CreatePostInput, PostImageRef } from '@/types/post';
@@ -25,6 +26,7 @@ interface PostEditorFormProps {
   initialContent?: string;
   initialPublish?: boolean;
   initialImages?: PostImageRef[];
+  initialTags?: string[];
   submitLabel: string;
   submittingLabel: string;
   onSubmit: (input: CreatePostInput) => Promise<void>;
@@ -44,6 +46,7 @@ export default function PostEditorForm({
   initialContent = '',
   initialPublish = false,
   initialImages = [],
+  initialTags = [],
   submitLabel,
   submittingLabel,
   onSubmit,
@@ -53,6 +56,7 @@ export default function PostEditorForm({
   const [content, setContent] = useState(initialContent);
   const [publish, setPublish] = useState(initialPublish);
   const [images, setImages] = useState<PostImageRef[]>(initialImages);
+  const [tags, setTags] = useState<string[]>(initialTags);
   const [uploading, setUploading] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -138,7 +142,7 @@ export default function PostEditorForm({
     setError(null);
     setSubmitting(true);
     try {
-      await onSubmit({ title, description, content, publish });
+      await onSubmit({ title, description, content, publish, tags });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Unexpected error');
       setSubmitting(false);
@@ -159,6 +163,11 @@ export default function PostEditorForm({
           Description
           <Input value={description} onChange={(e) => setDescription(e.target.value)} />
         </label>
+
+        <div className="field-label">
+          Tags
+          <TagInput value={tags} onChange={setTags} />
+        </div>
 
         <label className="field-label">
           Content (Markdown)

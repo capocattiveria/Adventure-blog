@@ -22,7 +22,7 @@ export default function NewPostPage() {
       return;
     }
 
-    createPost({ title: '', description: '', content: '', publish: false }, token)
+    createPost({ title: '', description: '', content: '', publish: false, tags: [] }, token)
       .then((post) => router.replace(`/admin/edit/${post.id}`))
       .catch((err) => setError(err instanceof Error ? err.message : 'Unable to create a new post'));
   }, [router]);

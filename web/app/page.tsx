@@ -44,6 +44,7 @@ export default async function HomePage({
             </Link>
           </h1>
           <nav className="nav">
+            <Link href="/tags" className="nav-link">Tags</Link>
             <Link href="/about" className="nav-link">About</Link>
           </nav>
         </div>

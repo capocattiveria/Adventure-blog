@@ -1,4 +1,4 @@
-import { CreatePostInput, Post, PostImageRef, PostPage } from '@/types/post';
+import { CreatePostInput, Post, PostImageRef, PostPage, TagRef } from '@/types/post';
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:8080';
 
@@ -13,6 +13,12 @@ interface ApiPostImage {
   position: number;
 }
 
+interface ApiTag {
+  id: string;
+  name: string;
+  slug: string;
+}
+
 // The backend uses different field names/nullability than the frontend Post type.
 interface ApiPost {
   id: string;
@@ -21,6 +27,7 @@ interface ApiPost {
   content?: string;
   thumbnail_url: string | null;
   images?: ApiPostImage[];
+  tags?: ApiTag[];
   published_at: string | null;
   created_at: string;
 }
@@ -39,12 +46,15 @@ function fromApi(post: ApiPost): Post {
     url: `${BASE_URL}/uploads/${img.path}`,
   }));
 
+  const tags: TagRef[] = (post.tags ?? []).map((t) => ({ name: t.name, slug: t.slug }));
+
   return {
     id: post.id,
     title: post.title,
     description: post.description ?? '',
     thumbnail: images[0]?.url ?? post.thumbnail_url ?? '',
     images,
+    tags,
     created_at: post.created_at,
     content: post.content,
     published: post.published_at !== null,
@@ -58,13 +68,16 @@ interface ApiPostPage {
   total: number;
 }
 
-// getPosts fetches one page of published posts for the public homepage —
-// pagination happens on the backend (LIMIT/OFFSET), not by fetching
-// everything and slicing client-side.
+// getPosts fetches one page of published posts for the public homepage (or,
+// with tagSlug, the /tags/[slug] page) — pagination and tag filtering both
+// happen on the backend, not by fetching everything and slicing client-side.
 // cache: 'no-store' means this always hits the backend fresh, never a
 // cached response — new/edited posts show up immediately.
-export async function getPosts(page: number, limit: number): Promise<PostPage> {
-  const res = await fetch(`${BASE_URL}/posts?page=${page}&limit=${limit}`, { cache: 'no-store' });
+export async function getPosts(page: number, limit: number, tagSlug?: string): Promise<PostPage> {
+  const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+  if (tagSlug) params.set('tag', tagSlug);
+
+  const res = await fetch(`${BASE_URL}/posts?${params}`, { cache: 'no-store' });
   if (!res.ok) throw new Error('Error loading posts');
   const data: ApiPostPage = await res.json();
   return {
@@ -73,6 +86,26 @@ export async function getPosts(page: number, limit: number): Promise<PostPage> {
     totalPages: data.total_pages,
     total: data.total,
   };
+}
+
+// getTags fetches every tag, alphabetically — used by the admin editor's
+// tag picker (existing tags to suggest).
+export async function getTags(): Promise<TagRef[]> {
+  const res = await fetch(`${BASE_URL}/tags`, { cache: 'no-store' });
+  if (!res.ok) throw new Error('Error loading tags');
+  const tags: ApiTag[] = await res.json();
+  return tags.map((t) => ({ name: t.name, slug: t.slug }));
+}
+
+// getTagBySlug resolves a single tag by slug — used by the /tags/[slug]
+// page to render its name and to tell "no posts yet" apart from "this tag
+// doesn't exist" (null).
+export async function getTagBySlug(tagSlug: string): Promise<TagRef | null> {
+  const res = await fetch(`${BASE_URL}/tags/${encodeURIComponent(tagSlug)}`, { cache: 'no-store' });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error('Error loading tag');
+  const tag: ApiTag = await res.json();
+  return { name: tag.name, slug: tag.slug };
 }
 
 // token is optional: with it, a logged-in user can also load a draft

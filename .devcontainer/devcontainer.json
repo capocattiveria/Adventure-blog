@@ -4,22 +4,9 @@
   // Usa docker-compose per avere anche Postgres raggiungibile
   "dockerComposeFile": "../docker-compose.dev.yml",
   "service": "devcontainer",
-  "workspaceFolder": "/workspace",
+  "workspaceFolder": "/workspace/adventure-blog",
 
-  // ── Strumenti installati nel container ──────────────────────────────────
-  "features": {
-    // Go 1.22 + toolchain (gopls, goimports, golangci-lint vengono via postCreate)
-    "ghcr.io/devcontainers/features/go:1": {
-      "version": "1.25"
-    },
-    // Node.js LTS per React Native / Expo
-    "ghcr.io/devcontainers/features/node:1": {
-      "version": "20",
-      "nvmVersion": "latest"
-    },
-    // git è già in Ubuntu ma meglio avere l'ultima versione
-    "ghcr.io/devcontainers/features/git:1": {}
-  },
+  // Go, Node e gli altri strumenti sono installati da .devcontainer/Dockerfile
 
   // ── Estensioni VS Code ───────────────────────────────────────────────────
   "customizations": {
@@ -27,8 +14,7 @@
       "extensions": [
         // Go
         "golang.go",
-        // React Native / JS
-        "msjsdiag.vscode-react-native",
+        // JS/TS
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         // Database
@@ -44,7 +30,7 @@
         // Go
         "go.toolsManagement.autoUpdate": true,
         "go.formatTool": "goimports",
-        "go.lintTool": "golangci-lint",
+        "go.lintTool": "golangci-lint-v2",
         "[go]": {
           "editor.defaultFormatter": "golang.go",
           "editor.formatOnSave": true
@@ -65,20 +51,21 @@
     }
   },
 
-  // ── Porte esposte nell'host ──────────────────────────────────────────────
-  "forwardPorts": [8080, 5432, 8081],
+  // ── Porte (pubblicate da docker-compose.dev.yml) ─────────────────────────
   "portsAttributes": {
     "8080": { "label": "Go API" },
     "5432": { "label": "PostgreSQL" },
-    "8081": { "label": "Expo Web" }
+    "3000": { "label": "Next.js" }
   },
 
   // ── Setup post-creazione (eseguito una sola volta) ───────────────────────
   "postCreateCommand": "bash /workspace/adventure-blog/.devcontainer/post-create.sh",
 
-  "mounts": [
-    "source=${localEnv:HOME}/.ssh,target=/home/vscode/.ssh,type=bind,consistency=cached,readonly"
-  ],
+  // serve al debugger Go (dlv) per agganciarsi a un processo
+  "capAdd": ["SYS_PTRACE"],
+
+  // chiudendo VS Code i container restano accesi (Neovim, air, npm)
+  "shutdownAction": "none",
 
   "remoteUser": "vscode"
 }

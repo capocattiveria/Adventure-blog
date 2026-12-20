@@ -19,55 +19,77 @@ Web application for sharing travel adventures. Backend in Go, frontend in Next.j
 
 ## Prerequisites
 
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running
-- [VS Code](https://code.visualstudio.com/) with the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension
+- Docker Engine with the Compose plugin (`docker compose version`)
+- A Neovim config in `~/.config/nvim` (or set `NVIM_CONFIG_DIR` to another folder)
+- A [Nerd Font](https://www.nerdfonts.com/) in your terminal, for the icons
 
-No need to install Go, Node, or PostgreSQL locally — everything runs inside the container.
+No need to install Go, Node, or PostgreSQL locally: they run in the container, together with Neovim.
 
 ---
 
 ## Quick start
 
-### 1. Open the project in VS Code
+All commands run **on your computer, from the repository root**.
+
+### First time
 
 ```bash
-git clone <repo-url>
-cd adventure-blog
-code .
+cp .env.example .env                    # only if you have no .env yet; fill it in
+export COMPOSE_FILE=docker-compose.dev.yml
+docker compose up -d --build            # build the image, start the containers
+docker compose exec devcontainer bash .devcontainer/post-create.sh
 ```
 
-### 2. Start the Dev Container
+The last command downloads the Go modules, runs `npm ci` in `web/` and applies the database migrations.
 
-When VS Code detects the `.devcontainer/devcontainer.json` file, it shows a notification in the bottom-right corner:
+`export COMPOSE_FILE=...` lasts for the current terminal only. Add it again in every new terminal (or use [direnv](https://direnv.net/)). **Without it, `docker compose` uses the production file.**
 
-> **Reopen in Container**
+### Every day
 
-Click the button. Alternatively: `Ctrl+Shift+P` → `Dev Containers: Reopen in Container`.
-
-VS Code will build the container, start PostgreSQL, and install all Go tools automatically. The first time takes a few minutes; subsequent rebuilds are much faster thanks to the Docker volumes that act as cache.
-
-### 3. Start the backend
-
-Open a terminal inside VS Code (`Ctrl+` `` ` ``) — you're already inside the container.
+Open one terminal (or tmux pane) per line, each with `COMPOSE_FILE` exported:
 
 ```bash
-cd /workspace/adventure-blog/backend
-air
+docker compose up -d                                                  # start
+
+docker compose exec devcontainer nvim                                 # editor
+docker compose exec -w /workspace/adventure-blog/backend devcontainer air          # API  :8080
+docker compose exec -w /workspace/adventure-blog/web devcontainer npm run dev      # web  :3000
+docker compose exec devcontainer bash                                 # shell
 ```
 
-`air` builds and starts the Go server, restarting it automatically on every save. The API will be available at `http://localhost:8080`.
+Then open <http://localhost:3000>. `air` and `npm run dev` reload on every save; stop them with `Ctrl+C`.
 
-### 4. Start the frontend
-
-Open another terminal inside VS Code.
+### Stop
 
 ```bash
-cd /workspace/adventure-blog/web
-npm install   # first time only
-npm run dev
+docker compose stop      # pause, keep everything
+docker compose down      # remove the containers, keep the data (volumes)
+docker compose down -v   # also DELETE the database, Neovim plugins and Claude login
 ```
 
-This starts the Next.js dev server with hot reload. The web app will be available at `http://localhost:3000` and talks to the backend at `http://localhost:8080` by default (override with `NEXT_PUBLIC_API_URL` in a `web/.env.local` file if needed).
+---
+
+## Neovim in the container
+
+Neovim runs inside the container, so language servers see the same Go and Node as the app.
+
+- **Config:** your `~/.config/nvim` is mounted, not copied. Edits apply on both sides.
+- **Plugins:** kept in a separate Docker volume, so your host install is untouched.
+- **First start:** lazy.nvim, Mason and Treesitter download everything; wait for them to finish, then restart `nvim`. lazy.nvim may update `lazy-lock.json` in your config (check with `git -C ~/.config/nvim diff`).
+- **Claude Code:** installed for `claudecode.nvim`. Log in once with `docker compose exec devcontainer claude`.
+- **Git:** commit and push from your computer. The container has no Git identity or SSH keys.
+- **Version:** to match a newer host Neovim, change `NVIM_VERSION` in `.devcontainer/Dockerfile` and rebuild.
+
+### Clipboard (Wayland, optional)
+
+To make `"+y` / `"+p` use your desktop clipboard, add the second file and recreate the container:
+
+```bash
+export COMPOSE_FILE=docker-compose.dev.yml:docker-compose.clipboard.yml
+docker compose up -d
+```
+
+This gives the container access to your Wayland session. Running `up` from a terminal without the second file removes that access again.
 
 ---
 
@@ -110,9 +132,11 @@ adventure-blog/
 ├── web/                      # Next.js frontend
 ├── .devcontainer/
 │   ├── devcontainer.json     # Dev Container configuration
-│   └── post-create.sh        # Setup script (Go tools, dependencies)
-├── docker-compose.yml        # Container orchestration (production)
-└── docker-compose.dev.yml    # Container orchestration (development)
+│   ├── Dockerfile            # Development image (Go, Node, Neovim, tools)
+│   └── post-create.sh        # One-time setup (dependencies, migrations)
+├── docker-compose.yml            # Container orchestration (production)
+├── docker-compose.dev.yml        # Container orchestration (development)
+└── docker-compose.clipboard.yml  # Optional Wayland clipboard (development)
 ```
 
 ---
@@ -124,6 +148,8 @@ adventure-blog/
 | Go API | `http://localhost:8080` | started manually with `air` |
 | Next.js web app | `http://localhost:3000` | started manually with `npm run dev` |
 | PostgreSQL | `localhost:5432` | started automatically |
+
+Ports are open on `127.0.0.1` only. Stop the production stack first: it uses 8080 and 3000 too.
 
 ### PostgreSQL credentials (default)
 
@@ -141,7 +167,7 @@ Customizable via environment variables in the `.env` file (create it with `cp .e
 
 ## Database migrations
 
-Migrations are located in `backend/migrations/`. To apply them:
+Migrations are located in `backend/migrations/`. To apply them, from a shell in the container (`docker compose exec devcontainer bash`):
 
 ```bash
 # Apply all pending migrations
@@ -158,40 +184,83 @@ postgres://adventure:adventure_secret@postgres:5432/adventure_blog?sslmode=disab
 
 ---
 
-## Useful commands
+## API documentation
+
+The API is documented with OpenAPI, generated from annotations (`// @Summary`, `// @Router`, ...) above each handler in `backend/internal/handler/` by [swag](https://github.com/swaggo/swag). The generated files live in `backend/docs/` and **are committed** (the production image build needs them).
+
+- **Browse it**: with the backend running, open <http://localhost:8080/docs> (Swagger UI). Enabled by default in dev; in production set `ENABLE_DOCS=true`.
+- **Authenticated routes**: log in via `POST /auth/login`, click **Authorize** and paste `Bearer <token>`.
+- **Regenerate** after changing a handler annotation, a request/response type or a route (in the container, from `backend/`):
 
 ```bash
-# Check PostgreSQL logs
-docker compose logs postgres
+go generate ./...
+```
 
+A new endpoint needs its annotation block copied from a neighbouring handler, plus the route in `internal/server/server.go`.
+
+---
+
+## Useful commands
+
+On your computer:
+
+```bash
+# PostgreSQL logs
+docker compose logs postgres
+```
+
+In a container shell (`docker compose exec devcontainer bash`), from the repository root:
+
+```bash
 # Access the database with psql
 psql "$DATABASE_URL"
 
-# Format Go code
+# Go: format, lint, build, test
+cd backend
 goimports -w .
-
-# Run the Go linter
 golangci-lint run ./...
-
-# Manual build (no hot reload)
 go build ./...
-
-# Run Go tests
 go test ./...
 
-# Run the frontend linter
-cd web && npm run lint
-
-# Build the frontend for production
-cd web && npm run build
+# Frontend: lint, production build
+cd ../web
+npm run lint
+npm run build
 ```
 
 ---
 
-## Rebuilding the Dev Container
+## Rebuilding the dev container
 
-If you add new tools or modify `devcontainer.json`:
+After changing `.devcontainer/Dockerfile`:
 
-`Ctrl+Shift+P` → `Dev Containers: Rebuild Container`
+```bash
+docker compose up -d --build
+```
 
-Go modules and tool binaries are stored in persistent Docker volumes, so rebuilding doesn't re-download everything from scratch.
+Go modules, Neovim plugins and the database live in Docker volumes, so they survive rebuilds.
+
+---
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| `service "devcontainer" is not running` or `no such service` | export `COMPOSE_FILE`, then `docker compose up -d` |
+| `port is already allocated` | stop whatever uses 3000, 8080 or 5432 (often the production stack) |
+| Permission errors on project files | the container user has UID 1000; check yours with `id -u` |
+| Broken Neovim plugins after an update | `docker compose down`, then `docker volume rm adventure-blog-dev_nvim-data` |
+
+---
+
+## Using VS Code too
+
+With the [Dev Containers](https://marketplace.visualstudio.com/items?itemName=ms-vscode-remote.remote-containers) extension, open the folder and run `Dev Containers: Reopen in Container`. It uses the same image and containers as the commands above, and runs `post-create.sh` for you.
+
+To use VS Code and Neovim together:
+
+1. Open VS Code first (`Reopen in Container`).
+2. In your terminals, export `COMPOSE_FILE=docker-compose.dev.yml` and use `docker compose exec ...` as usual.
+3. Do not run a plain `docker compose up -d` while VS Code is connected: it recreates the container and disconnects VS Code. If you need to start something, use `docker compose up -d --no-recreate`.
+
+Closing VS Code leaves the containers running; stop them with `docker compose stop`. After changing `.devcontainer/`, run `Dev Containers: Rebuild Container`.

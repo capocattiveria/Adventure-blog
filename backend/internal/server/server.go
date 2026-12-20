@@ -10,6 +10,7 @@ import (
 	"os"
 	"time"
 
+	_ "adventure-blog/docs" // registers the generated OpenAPI spec (go generate ./...)
 	"adventure-blog/internal/handler"
 	custommiddleware "adventure-blog/internal/middleware"
 	"adventure-blog/internal/repository"
@@ -18,6 +19,7 @@ import (
 	"github.com/go-chi/chi/v5/middleware"
 	"github.com/go-chi/cors"
 	"github.com/jackc/pgx/v5/pgxpool"
+	httpSwagger "github.com/swaggo/http-swagger/v2"
 )
 
 // New builds the HTTP router and wires all dependencies together.
@@ -62,6 +64,15 @@ func New(pool *pgxpool.Pool) http.Handler {
 	postImageRepo := repository.NewPostImageRepository(pool)
 	tagRepo := repository.NewTagRepository(pool)
 	postHandler := handler.NewPostHandler(postRepo, postImageRepo, tagRepo, uploadsDir)
+
+	// Swagger UI + spec (/docs/doc.json), opt-in via ENABLE_DOCS=true so a
+	// production deploy doesn't expose the API map unless explicitly asked to.
+	if os.Getenv("ENABLE_DOCS") == "true" {
+		r.Get("/docs", func(w http.ResponseWriter, r *http.Request) {
+			http.Redirect(w, r, "/docs/index.html", http.StatusMovedPermanently)
+		})
+		r.Get("/docs/*", httpSwagger.Handler(httpSwagger.URL("/docs/doc.json")))
+	}
 
 	// public routes — no authentication required
 	r.Get("/health", handler.Health)

@@ -1,0 +1,648 @@
+basePath: /
+definitions:
+  handler.createPostRequest:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      publish:
+        type: boolean
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+    type: object
+  handler.healthResponse:
+    properties:
+      status:
+        type: string
+    type: object
+  handler.loginRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  handler.loginResponse:
+    properties:
+      token:
+        type: string
+    type: object
+  handler.postPage:
+    properties:
+      page:
+        type: integer
+      posts:
+        items:
+          $ref: '#/definitions/model.Post'
+        type: array
+      total:
+        type: integer
+      total_pages:
+        type: integer
+    type: object
+  handler.registerRequest:
+    properties:
+      email:
+        type: string
+      password:
+        type: string
+    type: object
+  handler.updatePostRequest:
+    properties:
+      content:
+        type: string
+      description:
+        type: string
+      publish:
+        type: boolean
+      tags:
+        items:
+          type: string
+        type: array
+      title:
+        type: string
+    type: object
+  model.Post:
+    properties:
+      author_id:
+        type: string
+      content:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      images:
+        items:
+          $ref: '#/definitions/model.PostImage'
+        type: array
+      published_at:
+        type: string
+      slug:
+        type: string
+      tags:
+        items:
+          $ref: '#/definitions/model.Tag'
+        type: array
+      thumbnail_url:
+        type: string
+      title:
+        type: string
+      updated_at:
+        type: string
+    type: object
+  model.PostImage:
+    properties:
+      created_at:
+        type: string
+      id:
+        type: string
+      path:
+        type: string
+      position:
+        type: integer
+      post_id:
+        type: string
+    type: object
+  model.Tag:
+    properties:
+      id:
+        type: string
+      name:
+        type: string
+      slug:
+        type: string
+    type: object
+  model.User:
+    properties:
+      created_at:
+        type: string
+      email:
+        type: string
+      id:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: REST API of the Adventure Blog. Errors are returned as plain text,
+    not JSON.
+  title: Adventure Blog API
+  version: "1.0"
+paths:
+  /admin/posts:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Post'
+            type: array
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: List every post, drafts included
+      tags:
+      - admin
+  /admin/posts/{id}:
+    delete:
+      parameters:
+      - description: Post UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "404":
+          description: post not found
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Delete a post and its image files
+      tags:
+      - admin
+    get:
+      parameters:
+      - description: Post UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Post'
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "404":
+          description: post not found
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Get a post by ID, drafts included
+      tags:
+      - admin
+    put:
+      consumes:
+      - application/json
+      description: 'Takes the full desired state: `tags` replaces the post''s whole
+        tag set.'
+      parameters:
+      - description: Post UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Post data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.updatePostRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Post'
+        "400":
+          description: invalid request / title is required
+          schema:
+            type: string
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "404":
+          description: post not found
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Update a post
+      tags:
+      - admin
+  /admin/posts/{id}/images/{imageId}:
+    delete:
+      parameters:
+      - description: Post UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Image UUID
+        in: path
+        name: imageId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "404":
+          description: image not found
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Delete a single gallery image
+      tags:
+      - admin
+  /auth/login:
+    post:
+      consumes:
+      - application/json
+      description: 'Returns an HS256 JWT valid for 24 hours; send it as `Authorization:
+        Bearer <token>`. Rate limited (10 requests / 5 min / IP).'
+      parameters:
+      - description: Credentials
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.loginRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.loginResponse'
+        "400":
+          description: invalid request
+          schema:
+            type: string
+        "401":
+          description: invalid credentials
+          schema:
+            type: string
+        "429":
+          description: too many requests, try again later
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      summary: Log in and get a JWT
+      tags:
+      - auth
+  /auth/register:
+    post:
+      consumes:
+      - application/json
+      description: Any registered user can log in, but only emails in ADMIN_EMAILS
+        get admin access. Rate limited (10 requests / 5 min / IP).
+      parameters:
+      - description: Credentials (password 8-72 chars)
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.registerRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.User'
+        "400":
+          description: invalid request / email or password missing or out of range
+          schema:
+            type: string
+        "409":
+          description: email already taken
+          schema:
+            type: string
+        "429":
+          description: too many requests, try again later
+          schema:
+            type: string
+      summary: Register a new account
+      tags:
+      - auth
+  /health:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.healthResponse'
+      summary: Liveness check
+      tags:
+      - health
+  /posts:
+    get:
+      description: Public. Post bodies (`content`) are omitted from the list. Filters
+        combine with AND; an unknown value yields an empty page, not a 404. Malformed
+        pagination/filter values are ignored.
+      parameters:
+      - default: 1
+        description: Page number
+        in: query
+        minimum: 1
+        name: page
+        type: integer
+      - default: 10
+        description: Page size
+        in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      - description: Tag slug
+        in: query
+        name: tag
+        type: string
+      - description: Publication year, e.g. 2026
+        in: query
+        name: year
+        type: integer
+      - description: Publication month
+        in: query
+        maximum: 12
+        minimum: 1
+        name: month
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/handler.postPage'
+        "500":
+          description: internal error
+          schema:
+            type: string
+      summary: List published posts (paginated)
+      tags:
+      - posts
+    post:
+      consumes:
+      - application/json
+      description: Saved as a draft unless `publish` is true. An empty title becomes
+        "Untitled draft".
+      parameters:
+      - description: Post data
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/handler.createPostRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.Post'
+        "400":
+          description: invalid request
+          schema:
+            type: string
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "409":
+          description: a post with this title already exists, try a different one
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Create a post
+      tags:
+      - admin
+  /posts/{id}:
+    get:
+      description: Anonymous callers only see published posts. If a valid token is
+        sent (any account, not only admins) drafts are visible too.
+      parameters:
+      - description: Post UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Post'
+        "404":
+          description: post not found
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - '{}': []
+        BearerAuth: []
+      summary: Get a post by ID
+      tags:
+      - posts
+  /posts/{id}/images:
+    post:
+      consumes:
+      - multipart/form-data
+      description: 'Max 25 MB. The type (jpeg/png/webp/gif) is sniffed from the file
+        bytes, the client Content-Type is ignored. The returned `path` is relative:
+        the file is served at `/uploads/{path}`.'
+      parameters:
+      - description: Post UUID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: Image file
+        in: formData
+        name: image
+        required: true
+        type: file
+      - default: 0
+        description: Display order in the gallery (ascending)
+        in: formData
+        name: position
+        type: integer
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/model.PostImage'
+        "400":
+          description: missing image file / unsupported image type / image too large
+          schema:
+            type: string
+        "401":
+          description: unauthorized
+          schema:
+            type: string
+        "403":
+          description: forbidden
+          schema:
+            type: string
+        "404":
+          description: post not found
+          schema:
+            type: string
+        "500":
+          description: internal error
+          schema:
+            type: string
+      security:
+      - BearerAuth: []
+      summary: Upload a gallery image
+      tags:
+      - admin
+  /posts/years:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              type: integer
+            type: array
+        "500":
+          description: internal error
+          schema:
+            type: string
+      summary: Years with at least one published post
+      tags:
+      - posts
+  /tags:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/model.Tag'
+            type: array
+        "500":
+          description: internal error
+          schema:
+            type: string
+      summary: List all tags
+      tags:
+      - tags
+  /tags/{slug}:
+    get:
+      parameters:
+      - description: Tag slug
+        in: path
+        name: slug
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/model.Tag'
+        "404":
+          description: tag not found
+          schema:
+            type: string
+      summary: Get a tag by slug
+      tags:
+      - tags
+securityDefinitions:
+  BearerAuth:
+    description: Type "Bearer " followed by the JWT returned by POST /auth/login.
+      Admin routes also require the account's email to be in ADMIN_EMAILS.
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"

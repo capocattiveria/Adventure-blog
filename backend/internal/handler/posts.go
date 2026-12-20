@@ -188,6 +188,19 @@ func parseIntParam(r *http.Request, key string) int {
 // PostRepository.ListPublishedPage); an unknown/out-of-range value just
 // yields zero results rather than a 404 — GET /tags/{slug} is what a "tag"
 // page uses to tell an empty tag apart from one that doesn't exist.
+//
+// @Summary     List published posts (paginated)
+// @Description Public. Post bodies (`content`) are omitted from the list. Filters combine with AND; an unknown value yields an empty page, not a 404. Malformed pagination/filter values are ignored.
+// @Tags        posts
+// @Produce     json
+// @Param       page  query int    false "Page number" default(1) minimum(1)
+// @Param       limit query int    false "Page size" default(10) minimum(1) maximum(100)
+// @Param       tag   query string false "Tag slug"
+// @Param       year  query int    false "Publication year, e.g. 2026"
+// @Param       month query int    false "Publication month" minimum(1) maximum(12)
+// @Success     200 {object} postPage
+// @Failure 500 {string} string "internal error"
+// @Router      /posts [get]
 func (h *PostHandler) List(w http.ResponseWriter, r *http.Request) {
 	page, limit := parsePagination(r)
 	tagSlug := r.URL.Query().Get("tag")
@@ -226,6 +239,16 @@ func (h *PostHandler) List(w http.ResponseWriter, r *http.Request) {
 // ListAll handles GET /admin/posts. Protected — admin only.
 // Returns every post regardless of published state, for the dashboard's
 // post management list.
+//
+// @Summary     List every post, drafts included
+// @Tags        admin
+// @Produce     json
+// @Security     BearerAuth
+// @Success     200 {array} model.Post
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 500 {string} string "internal error"
+// @Router      /admin/posts [get]
 func (h *PostHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 	posts, err := h.posts.ListAll(r.Context())
 	if err != nil {
@@ -253,6 +276,13 @@ func (h *PostHandler) ListAll(w http.ResponseWriter, r *http.Request) {
 // ListYears handles GET /posts/years. Public endpoint — every calendar year
 // with at least one published post, newest first. Powers the year filter's
 // dropdown options.
+//
+// @Summary     Years with at least one published post
+// @Tags        posts
+// @Produce     json
+// @Success     200 {array} int
+// @Failure 500 {string} string "internal error"
+// @Router      /posts/years [get]
 func (h *PostHandler) ListYears(w http.ResponseWriter, r *http.Request) {
 	years, err := h.posts.ListPublishedYears(r.Context())
 	if err != nil {
@@ -269,6 +299,13 @@ func (h *PostHandler) ListYears(w http.ResponseWriter, r *http.Request) {
 
 // ListTags handles GET /tags. Public endpoint — every tag, alphabetically.
 // Used by the admin editor's tag picker and to power any public tag index.
+//
+// @Summary     List all tags
+// @Tags        tags
+// @Produce     json
+// @Success     200 {array} model.Tag
+// @Failure 500 {string} string "internal error"
+// @Router      /tags [get]
 func (h *PostHandler) ListTags(w http.ResponseWriter, r *http.Request) {
 	tags, err := h.tags.ListAll(r.Context())
 	if err != nil {
@@ -286,6 +323,14 @@ func (h *PostHandler) ListTags(w http.ResponseWriter, r *http.Request) {
 // GetTag handles GET /tags/{slug}. Public endpoint — resolves a single tag,
 // so the /tags/{slug} page can render its name and tell "no posts yet"
 // apart from "this tag doesn't exist" (404).
+//
+// @Summary     Get a tag by slug
+// @Tags        tags
+// @Produce     json
+// @Param       slug path string true "Tag slug"
+// @Success     200 {object} model.Tag
+// @Failure 404 {string} string "tag not found"
+// @Router      /tags/{slug} [get]
 func (h *PostHandler) GetTag(w http.ResponseWriter, r *http.Request) {
 	tagSlug := chi.URLParam(r, "slug")
 
@@ -302,6 +347,17 @@ func (h *PostHandler) GetTag(w http.ResponseWriter, r *http.Request) {
 // Get handles GET /posts/{id}.
 // Public for published posts. With OptionalAuth, any logged-in user (not
 // just admins) can also open a draft — e.g. to preview it before publishing.
+//
+// @Summary     Get a post by ID
+// @Description Anonymous callers only see published posts. If a valid token is sent (any account, not only admins) drafts are visible too.
+// @Tags        posts
+// @Produce     json
+// @Security    BearerAuth || {}
+// @Param       id path string true "Post UUID"
+// @Success     200 {object} model.Post
+// @Failure 404 {string} string "post not found"
+// @Failure 500 {string} string "internal error"
+// @Router      /posts/{id} [get]
 func (h *PostHandler) Get(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
@@ -347,6 +403,21 @@ type createPostRequest struct {
 
 // Create handles POST /posts. Protected — admin only.
 // New posts are saved as drafts unless "publish" is true.
+//
+// @Summary     Create a post
+// @Description Saved as a draft unless `publish` is true. An empty title becomes "Untitled draft".
+// @Tags        admin
+// @Accept      json
+// @Produce     json
+// @Security     BearerAuth
+// @Param       body body createPostRequest true "Post data"
+// @Success     201 {object} model.Post
+// @Failure 400 {string} string "invalid request"
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 409 {string} string "a post with this title already exists, try a different one"
+// @Failure 500 {string} string "internal error"
+// @Router      /posts [post]
 func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 	var req createPostRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -415,6 +486,18 @@ func (h *PostHandler) Create(w http.ResponseWriter, r *http.Request) {
 
 // GetAny handles GET /admin/posts/{id}. Protected — admin only.
 // Unlike Get, this includes drafts — needed to open one for editing.
+//
+// @Summary     Get a post by ID, drafts included
+// @Tags        admin
+// @Produce     json
+// @Security     BearerAuth
+// @Param       id path string true "Post UUID"
+// @Success     200 {object} model.Post
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 404 {string} string "post not found"
+// @Failure 500 {string} string "internal error"
+// @Router      /admin/posts/{id} [get]
 func (h *PostHandler) GetAny(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
@@ -451,6 +534,22 @@ type updatePostRequest struct {
 }
 
 // Update handles PUT /admin/posts/{id}. Protected — admin only.
+//
+// @Summary     Update a post
+// @Description Takes the full desired state: `tags` replaces the post's whole tag set.
+// @Tags        admin
+// @Accept      json
+// @Produce     json
+// @Security     BearerAuth
+// @Param       id   path string            true "Post UUID"
+// @Param       body body updatePostRequest true "Post data"
+// @Success     200 {object} model.Post
+// @Failure 400 {string} string "invalid request / title is required"
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 404 {string} string "post not found"
+// @Failure 500 {string} string "internal error"
+// @Router      /admin/posts/{id} [put]
 func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
@@ -501,6 +600,17 @@ func (h *PostHandler) Update(w http.ResponseWriter, r *http.Request) {
 // Removes the post (post_images rows cascade automatically) and best-effort
 // deletes its image files from disk — a leftover orphan file is harmless,
 // so a cleanup failure is logged but doesn't fail the request.
+//
+// @Summary     Delete a post and its image files
+// @Tags        admin
+// @Security     BearerAuth
+// @Param       id path string true "Post UUID"
+// @Success     204
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 404 {string} string "post not found"
+// @Failure 500 {string} string "internal error"
+// @Router      /admin/posts/{id} [delete]
 func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 	id := chi.URLParam(r, "id")
 
@@ -535,6 +645,18 @@ func (h *PostHandler) Delete(w http.ResponseWriter, r *http.Request) {
 // admin only. Removes a single gallery image (DB row + file on disk) without
 // touching the rest of the post — lets the editor drop an image it just
 // uploaded, or any other image already in the gallery.
+//
+// @Summary     Delete a single gallery image
+// @Tags        admin
+// @Security     BearerAuth
+// @Param       id      path string true "Post UUID"
+// @Param       imageId path string true "Image UUID"
+// @Success     204
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 404 {string} string "image not found"
+// @Failure 500 {string} string "internal error"
+// @Router      /admin/posts/{id}/images/{imageId} [delete]
 func (h *PostHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 	postID := chi.URLParam(r, "id")
 	imageID := chi.URLParam(r, "imageId")
@@ -560,6 +682,23 @@ func (h *PostHandler) DeleteImage(w http.ResponseWriter, r *http.Request) {
 // UploadImage handles POST /posts/{id}/images. Protected — admin only.
 // Accepts a multipart form with an "image" file field and an optional
 // "position" field controlling display order in the gallery.
+//
+// @Summary     Upload a gallery image
+// @Description Max 25 MB. The type (jpeg/png/webp/gif) is sniffed from the file bytes, the client Content-Type is ignored. The returned `path` is relative: the file is served at `/uploads/{path}`.
+// @Tags        admin
+// @Accept      mpfd
+// @Produce     json
+// @Security     BearerAuth
+// @Param       id       path     string true  "Post UUID"
+// @Param       image    formData file   true  "Image file"
+// @Param       position formData int    false "Display order in the gallery (ascending)" default(0)
+// @Success     201 {object} model.PostImage
+// @Failure 400 {string} string "missing image file / unsupported image type / image too large"
+// @Failure 401 {string} string "unauthorized"
+// @Failure 403 {string} string "forbidden"
+// @Failure 404 {string} string "post not found"
+// @Failure 500 {string} string "internal error"
+// @Router      /posts/{id}/images [post]
 func (h *PostHandler) UploadImage(w http.ResponseWriter, r *http.Request) {
 	postID := chi.URLParam(r, "id")
 

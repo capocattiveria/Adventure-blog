@@ -1,29 +1,49 @@
-version: "3.9"
+# Adventure Blog — Development Compose (see README.md)
+#
+#   export COMPOSE_FILE=docker-compose.dev.yml
+#   docker compose up -d --build
+#   docker compose exec devcontainer nvim
+
+# Separate from the production project, so the two never share containers
+# or the database volume.
+name: adventure-blog-dev
 
 services:
 
   # ── Dev Container ─────────────────────────────────────────────────────────
-  # VS Code si aggancia a questo container.
-  # Non fa girare l'app: ci pensi tu da terminale con `air` o `go run`.
+  # You work inside this container: Neovim, Go, Node.
+  # It does not run the app by itself: start `air` and `npm run dev` yourself.
   devcontainer:
     build:
       context: .
       dockerfile: .devcontainer/Dockerfile
+    working_dir: /workspace/adventure-blog
+    init: true
     volumes:
-      - ..:/workspace:cached          # monta la root del monorepo
+      - .:/workspace/adventure-blog:cached          # monta la root del monorepo
+      # your own Neovim config, shared with the host
+      - ${NVIM_CONFIG_DIR:-${HOME}/.config/nvim}:/home/vscode/.config/nvim
+      # plugins and Mason servers built for the container (kept apart from the host's)
+      - nvim-data:/home/vscode/.local/share/nvim
+      - nvim-state:/home/vscode/.local/state/nvim   # undo history, sessions
+      - claude-config:/home/vscode/.claude          # Claude Code login
       - go-pkg-mod:/home/vscode/go/pkg/mod          # moduli Go (sopravvive ai rebuild)
       - go-build-cache:/home/vscode/.cache/go-build # build cache Go
-      - go-bin:/home/vscode/go/bin                  # binari Go (air, golangci-lint, ecc.)
     command: sleep infinity            # tiene il container vivo
     depends_on:
       postgres:
         condition: service_healthy
+    ports:
+      - "127.0.0.1:8080:8080"          # Go API
+      - "127.0.0.1:3000:3000"          # Next.js
     environment:
       DATABASE_URL: postgres://${POSTGRES_USER:-adventure}:${POSTGRES_PASSWORD:-adventure_secret}@postgres:5432/${POSTGRES_DB:-adventure_blog}?sslmode=disable
       JWT_SECRET: ${JWT_SECRET}
       ADMIN_EMAILS: ${ADMIN_EMAILS}
       LOGIN_TIMING_DECOY_HASH: ${LOGIN_TIMING_DECOY_HASH:-}
-      # lives inside the bind-mounted repo (see the ..:/workspace mount above),
+      ENABLE_DOCS: ${ENABLE_DOCS:-true}   # Swagger UI at :8080/docs (dev only default)
+      CLAUDE_CODE_OAUTH_TOKEN: ${CLAUDE_CODE_OAUTH_TOKEN:-}
+      # lives inside the bind-mounted repo (see the repo mount above),
       # so uploads already persist on the host across container rebuilds —
       # no separate named volume needed in dev.
       UPLOADS_DIR: /workspace/adventure-blog/backend/uploads
@@ -31,24 +51,27 @@ services:
   # ── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
-    container_name: adventure_postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-adventure}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-adventure_secret}
       POSTGRES_DB: ${POSTGRES_DB:-adventure_blog}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-adventure}"]
+      # -d is required: without it pg_isready looks for a database named
+      # after the user and fills the log with errors
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-adventure} -d ${POSTGRES_DB:-adventure_blog}"]
       interval: 5s
       timeout: 5s
       retries: 5
 
 volumes:
   postgres_data:
+  nvim-data:
+  nvim-state:
+  claude-config:
   go-pkg-mod:
   go-build-cache:
-  go-bin:

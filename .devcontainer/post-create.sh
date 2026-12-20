@@ -1,37 +1,37 @@
 #!/usr/bin/env bash
+# One-time project setup, safe to run again. From the host:
+#   docker compose exec devcontainer bash .devcontainer/post-create.sh
+# The tools themselves are installed by .devcontainer/Dockerfile.
 set -e
+
+# Run from the repository root, wherever the script is called from.
+cd "$(dirname "${BASH_SOURCE[0]}")/.."
 
 echo "──────────────────────────────────────────"
 echo " Adventure Blog — post-create setup"
 echo "──────────────────────────────────────────"
 
-# Docker named volumes are initialised as root; fix ownership so the vscode
-# user can write to the Go cache and module directories.
-sudo chown -R vscode:vscode /home/vscode/.cache/go-build 2>/dev/null || true
-sudo chown -R vscode:vscode /home/vscode/go 2>/dev/null || true
+echo "→ Marking Claude Code onboarding as completed..."
+# CLAUDE_CONFIG_DIR is /home/vscode/.claude, the container's own named volume
+# (nothing is read from the host). A Dockerfile step would be hidden by that
+# mount, so it is done here. Merge into the existing file rather than
+# overwriting it, to keep the login and settings already stored in the volume.
+node -e '
+const fs = require("fs");
+const file = (process.env.CLAUDE_CONFIG_DIR || process.env.HOME + "/.claude") + "/.claude.json";
+let cfg = {};
+try { cfg = JSON.parse(fs.readFileSync(file, "utf8")); } catch (e) { if (e.code !== "ENOENT") throw e; }
+cfg.hasCompletedOnboarding = true;
+fs.writeFileSync(file, JSON.stringify(cfg, null, 2) + "\n");
+'
 
-# ── Go tools ───────────────────────────────────────────────────────────────
-# Installa solo se il binario non esiste già (il volume go-bin persiste tra rebuild)
-echo "→ Installing Go tools (skipping if already cached)..."
-command -v air        >/dev/null || go install github.com/air-verse/air@latest
-command -v goimports  >/dev/null || go install golang.org/x/tools/cmd/goimports@latest
-command -v golangci-lint >/dev/null || go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
-command -v migrate    >/dev/null || go install -tags 'postgres' github.com/golang-migrate/migrate/v4/cmd/migrate@latest
+echo "→ Downloading Go modules..."
+(cd backend && go mod download)
 
-# ── Backend deps ───────────────────────────────────────────────────────────
-if [ -f backend/go.mod ]; then
-  echo "→ Downloading Go modules (skipping if already cached)..."
-  # go mod download è no-op se i moduli sono già nel volume go-pkg-mod
-  cd backend && go mod download && cd ..
-fi
+echo "→ Installing frontend dependencies..."
+(cd web && npm ci)
 
-# ── Node / Expo ────────────────────────────────────────────────────────────
-echo "→ Installing Expo CLI globally..."
-npm install -g expo-cli @expo/ngrok
-
-if [ -f mobile/package.json ]; then
-  echo "→ Installing mobile dependencies..."
-  cd mobile && npm install && cd ..
-fi
+echo "→ Applying database migrations..."
+migrate -path backend/migrations -database "$DATABASE_URL" up
 
 echo "✓ Setup complete. Happy coding!"

@@ -9,12 +9,6 @@ backend/bin/
 backend/migrations/seed_*.sql
 backend/uploads/
 
-# ── Node / Expo ───────────────────────────────────────────────────────────────
-mobile/node_modules/
-mobile/.expo/
-mobile/dist/
-mobile/.env
-
 # ── OS ────────────────────────────────────────────────────────────────────────
 .DS_Store
 Thumbs.db

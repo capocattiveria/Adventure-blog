@@ -11,6 +11,21 @@ import (
 	"adventure-blog/internal/server"
 )
 
+// Regenerate the OpenAPI spec in backend/docs after changing any handler
+// annotation, request/response type or route: `go generate ./...`.
+// The swag version is pinned so everyone (and CI) generates identical output.
+//
+//go:generate go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g cmd/api/main.go -d ../../ -o ../../docs --outputTypes go,json,yaml
+
+// @title       Adventure Blog API
+// @version     1.0
+// @description REST API of the Adventure Blog. Errors are returned as plain text, not JSON.
+// @BasePath    /
+//
+// @securityDefinitions.apikey BearerAuth
+// @in                         header
+// @name                       Authorization
+// @description                Type "Bearer " followed by the JWT returned by POST /auth/login. Admin routes also require the account's email to be in ADMIN_EMAILS.
 func main() {
 	// falls back to the docker-compose default so `go run` works out of the
 	// box in the devcontainer without extra setup

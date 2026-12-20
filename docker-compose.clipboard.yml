@@ -1,0 +1,15 @@
+# Optional, Wayland only: lets Neovim in the container use the host clipboard
+# (<leader>y / <leader>p). It gives the container access to your Wayland session.
+#
+#   export COMPOSE_FILE=docker-compose.dev.yml:docker-compose.clipboard.yml
+services:
+  devcontainer:
+    environment:
+      XDG_RUNTIME_DIR: /tmp
+      WAYLAND_DISPLAY: wayland-0
+    volumes:
+      - type: bind
+        source: ${XDG_RUNTIME_DIR:?not set}/${WAYLAND_DISPLAY:?no Wayland session}
+        target: /tmp/wayland-0
+        bind:
+          create_host_path: false

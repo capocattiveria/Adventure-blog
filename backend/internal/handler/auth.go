@@ -80,6 +80,18 @@ type registerRequest struct {
 // POST /auth/register — body: { email, password }
 // Returns 201 with user data, 400 if the email/password are missing or too
 // weak, 409 if the email is already taken.
+//
+// @Summary     Register a new account
+// @Description Any registered user can log in, but only emails in ADMIN_EMAILS get admin access. Rate limited (10 requests / 5 min / IP).
+// @Tags        auth
+// @Accept      json
+// @Produce     json
+// @Param       body body registerRequest true "Credentials (password 8-72 chars)"
+// @Success     201 {object} model.User
+// @Failure 400 {string} string "invalid request / email or password missing or out of range"
+// @Failure 409 {string} string "email already taken"
+// @Failure 429 {string} string "too many requests, try again later"
+// @Router      /auth/register [post]
 func (h *AuthHandler) Register(w http.ResponseWriter, r *http.Request) {
 	var req registerRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -126,9 +138,28 @@ type loginRequest struct {
 	Password string `json:"password"`
 }
 
+// loginResponse is a named type (rather than an inline map) so the generated
+// OpenAPI spec can describe the response body.
+type loginResponse struct {
+	Token string `json:"token"`
+}
+
 // Login verifies credentials and returns a JWT.
 // POST /auth/login — body: { email, password }
 // Returns 200 with { token }, 401 if credentials are invalid.
+//
+// @Summary     Log in and get a JWT
+// @Description Returns an HS256 JWT valid for 24 hours; send it as `Authorization: Bearer <token>`. Rate limited (10 requests / 5 min / IP).
+// @Tags        auth
+// @Accept      json
+// @Produce     json
+// @Param       body body loginRequest true "Credentials"
+// @Success     200 {object} loginResponse
+// @Failure 400 {string} string "invalid request"
+// @Failure 401 {string} string "invalid credentials"
+// @Failure 429 {string} string "too many requests, try again later"
+// @Failure 500 {string} string "internal error"
+// @Router      /auth/login [post]
 func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	var req loginRequest
 	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
@@ -161,7 +192,7 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	}
 
 	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(map[string]string{"token": token})
+	json.NewEncoder(w).Encode(loginResponse{Token: token})
 }
 
 // generateJWT creates a JWT signed with HS256.
